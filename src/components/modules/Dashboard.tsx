@@ -7,7 +7,8 @@ import {
   Warning, 
   Package,
   ShoppingCart,
-  Clock
+  Clock,
+  Printer
 } from '@phosphor-icons/react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -15,6 +16,7 @@ import { Alert, AlertDescription } from '@/components/ui/alert';
 import type { Module } from '@/App';
 import type { DashboardMetrics, Sale, Product, ProductBatch } from '@/types';
 import { generateInventoryAlerts } from '@/lib/inventory';
+import BatchLabelDialog from './inventory/BatchLabelDialog';
 
 interface DashboardProps {
   onNavigate: (module: Module) => void;
@@ -24,6 +26,7 @@ export default function Dashboard({ onNavigate }: DashboardProps) {
   const [sales] = useKV<Sale[]>('sales', []);
   const [products] = useKV<Product[]>('products', []);
   const [batches] = useKV<ProductBatch[]>('product-batches', []);
+  const [showLabelDialog, setShowLabelDialog] = useState(false);
   const [metrics, setMetrics] = useState<DashboardMetrics>({
     todaySales: 0,
     todayRevenue: 0,
@@ -206,6 +209,14 @@ export default function Dashboard({ onNavigate }: DashboardProps) {
             <Button 
               className="w-full justify-start" 
               variant="outline"
+              onClick={() => setShowLabelDialog(true)}
+            >
+              <Printer className="mr-2" size={20} />
+              Imprimir Etiquetas
+            </Button>
+            <Button 
+              className="w-full justify-start" 
+              variant="outline"
               onClick={() => onNavigate('products')}
             >
               <Package className="mr-2" size={20} />
@@ -251,6 +262,11 @@ export default function Dashboard({ onNavigate }: DashboardProps) {
           </CardContent>
         </Card>
       </div>
+
+      <BatchLabelDialog
+        open={showLabelDialog}
+        onOpenChange={setShowLabelDialog}
+      />
     </div>
   );
 }

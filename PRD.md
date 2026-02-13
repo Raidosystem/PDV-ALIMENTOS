@@ -33,6 +33,13 @@ This is a complete ERP/POS system with multiple interconnected modules: sales, i
 - **Progression**: Select weighted product → Click "Read Scale" → System reads stable weight → Calculates total (weight × unit price) → User confirms → Print label with all details → Label can be scanned at checkout
 - **Success criteria**: Scale reading stabilizes within 2 seconds, label prints with all required fields, barcode scannable
 
+### Batch Label Printing
+- **Functionality**: Bulk print professional labels for inventory batches with QR codes, expiration dates, batch numbers, product details, and location information. Features multi-select capability, search/filter, and optimized print layout for 100mm x 60mm thermal labels
+- **Purpose**: Enable efficient batch labeling for incoming inventory, stock organization, and compliance with food safety requirements. QR codes allow instant scanning for full batch traceability
+- **Trigger**: "Imprimir Etiquetas" button from Dashboard quick actions, Inventory module, or Batches view
+- **Progression**: Click "Imprimir Etiquetas" → Dialog opens showing all batches → Search/filter batches by product or batch number → Select individual batches or use "Select All" → Review selected count → Click "Imprimir Etiquetas" → System generates labels with QR codes → Browser print dialog opens → Print to thermal or standard printer
+- **Success criteria**: Labels print with clear QR codes containing batch/product/expiration data, expiration dates color-coded by urgency (red=expired/critical, yellow=warning, green=good), print layout optimized for 100x60mm labels, supports both thermal and standard printers, QR codes scannable by standard readers
+
 ### Product Management with Expiration/Batch
 - **Functionality**: Complete product catalog with SKU, barcode, categories, unit types (UN/KG/G/L), weighted product flag, expiration control, batch/lot tracking, retail/wholesale pricing, cost tracking
 - **Purpose**: Maintain accurate inventory with critical food safety tracking (FEFO - First Expired First Out)

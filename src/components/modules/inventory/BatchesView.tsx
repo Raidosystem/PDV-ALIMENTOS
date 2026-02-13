@@ -1,6 +1,6 @@
 import { useState, useMemo } from 'react';
 import { useKV } from '@github/spark/hooks';
-import { Plus, MagnifyingGlass, Package, Warning, Clock } from '@phosphor-icons/react';
+import { Plus, MagnifyingGlass, Package, Warning, Clock, Printer } from '@phosphor-icons/react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -23,6 +23,7 @@ import {
 import type { Product, ProductBatch } from '@/types';
 import { sortBatchesByFEFO, getExpirationStatus, formatDate } from '@/lib/inventory';
 import BatchEntryDialog from './BatchEntryDialog';
+import BatchLabelDialog from './BatchLabelDialog';
 
 export default function BatchesView() {
   const [products] = useKV<Product[]>('products', []);
@@ -30,6 +31,7 @@ export default function BatchesView() {
   const [searchQuery, setSearchQuery] = useState('');
   const [filterStatus, setFilterStatus] = useState<string>('all');
   const [showEntryDialog, setShowEntryDialog] = useState(false);
+  const [showLabelDialog, setShowLabelDialog] = useState(false);
 
   const filteredBatches = useMemo(() => {
     let filtered = batches || [];
@@ -139,10 +141,20 @@ export default function BatchesView() {
               <Package size={24} />
               Lotes (Ordenação FEFO)
             </CardTitle>
-            <Button onClick={() => setShowEntryDialog(true)} className="bg-primary hover:bg-primary/90">
-              <Plus className="mr-2" size={20} />
-              Nova Entrada
-            </Button>
+            <div className="flex gap-2">
+              <Button 
+                variant="outline"
+                onClick={() => setShowLabelDialog(true)}
+                className="flex items-center gap-2"
+              >
+                <Printer size={20} />
+                <span className="hidden sm:inline">Imprimir Etiquetas</span>
+              </Button>
+              <Button onClick={() => setShowEntryDialog(true)} className="bg-primary hover:bg-primary/90">
+                <Plus className="mr-2" size={20} />
+                Nova Entrada
+              </Button>
+            </div>
           </div>
         </CardHeader>
         <CardContent>
@@ -248,6 +260,10 @@ export default function BatchesView() {
       <BatchEntryDialog
         open={showEntryDialog}
         onOpenChange={setShowEntryDialog}
+      />
+      <BatchLabelDialog
+        open={showLabelDialog}
+        onOpenChange={setShowLabelDialog}
       />
     </div>
   );

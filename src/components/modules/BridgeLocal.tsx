@@ -295,35 +295,29 @@ export default function BridgeLocal() {
         </div>
       </Card>
 
-      <Card className="p-4 bg-accent/10 border-accent/50">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <MagnifyingGlass size={24} weight="bold" className="text-accent" />
-            <div>
-              <div className="font-semibold text-sm">Descoberta Automática de Dispositivos</div>
-              <div className="text-xs text-muted-foreground">
-                Detecte automaticamente impressoras e balanças conectadas
+      {showDiscovery && (
+        <DeviceDiscovery onDeviceSelect={handleDeviceSelect} />
+      )}
+
+      {!showDiscovery && (
+        <Card className="p-4 bg-accent/10 border-accent/50">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-3">
+              <MagnifyingGlass size={24} weight="bold" className="text-accent" />
+              <div>
+                <div className="font-semibold text-sm">Descoberta Automática de Dispositivos</div>
+                <div className="text-xs text-muted-foreground">
+                  Detecte automaticamente impressoras e balanças conectadas
+                </div>
               </div>
             </div>
+            <Button variant="default" onClick={() => setShowDiscovery(true)}>
+              <MagnifyingGlass className="mr-2" size={16} weight="bold" />
+              Descobrir Dispositivos
+            </Button>
           </div>
-          <Button variant="default" onClick={() => setShowDiscovery(true)}>
-            <MagnifyingGlass className="mr-2" size={16} weight="bold" />
-            Descobrir Dispositivos
-          </Button>
-        </div>
-      </Card>
-
-      <Dialog open={showDiscovery} onOpenChange={setShowDiscovery}>
-        <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
-          <DialogHeader>
-            <DialogTitle>Descoberta de Dispositivos</DialogTitle>
-            <DialogDescription>
-              Escaneie automaticamente a rede e portas seriais para encontrar impressoras e balanças conectadas
-            </DialogDescription>
-          </DialogHeader>
-          <DeviceDiscovery onDeviceSelect={handleDeviceSelect} />
-        </DialogContent>
-      </Dialog>
+        </Card>
+      )}
 
       <Tabs defaultValue="printer" className="space-y-4">
         <TabsList className="grid grid-cols-2 w-full max-w-md">
@@ -342,14 +336,6 @@ export default function BridgeLocal() {
             <div className="flex items-center justify-between mb-6">
               <h2 className="text-xl font-semibold">Configuração da Impressora</h2>
               <div className="flex gap-2">
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => setShowDiscovery(true)}
-                >
-                  <MagnifyingGlass className="mr-2" size={16} weight="bold" />
-                  Descobrir
-                </Button>
                 <Button
                   variant="outline"
                   size="sm"
@@ -507,14 +493,6 @@ export default function BridgeLocal() {
             <div className="flex items-center justify-between mb-6">
               <h2 className="text-xl font-semibold">Configuração da Balança</h2>
               <div className="flex gap-2">
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => setShowDiscovery(true)}
-                >
-                  <MagnifyingGlass className="mr-2" size={16} weight="bold" />
-                  Descobrir
-                </Button>
                 <Button
                   variant="outline"
                   size="sm"

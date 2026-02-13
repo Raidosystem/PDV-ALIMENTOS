@@ -1,4 +1,4 @@
-import { useKV } from '@github/spark/hooks';
+import { useKV } from '@/hooks/use-kv';
 import { Scales, NumberZero, CheckCircle } from '@phosphor-icons/react';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';

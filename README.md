@@ -1,23 +1,28 @@
-# ✨ Welcome to Your Spark Template!
-You've just launched your brand-new Spark Template Codespace — everything’s fired up and ready for you to explore, build, and create with Spark!
+# PDV Premium Pro
 
-This template is your blank canvas. It comes with a minimal setup to help you get started quickly with Spark development.
+Sistema de ponto de venda (PDV) para gestão de produtos, vendas, estoque, impressão térmica e integração com bridge local.
 
-🚀 What's Inside?
-- A clean, minimal Spark environment
-- Pre-configured for local development
-- Ready to scale with your ideas
-  
-🧠 What Can You Do?
+## Requisitos
 
-Right now, this is just a starting point — the perfect place to begin building and testing your Spark applications.
+- Node.js 20+
+- npm 10+
 
-🧹 Just Exploring?
-No problem! If you were just checking things out and don’t need to keep this code:
+## Desenvolvimento local
 
-- Simply delete your Spark.
-- Everything will be cleaned up — no traces left behind.
+```bash
+npm install
+npm run dev
+```
 
-📄 License For Spark Template Resources 
+## Build de produção
 
-The Spark Template files and resources from GitHub are licensed under the terms of the MIT license, Copyright GitHub, Inc.
+```bash
+npm run build
+npm run preview
+```
+
+## Estrutura principal
+
+- `src/components/modules`: módulos do sistema (PDV, estoque, configurações etc.)
+- `src/lib`: serviços e utilitários
+- `src/hooks`: hooks reutilizáveis

@@ -1,3 +1,5 @@
+import { readKVValue, writeKVValue } from '@/lib/kv-storage';
+
 export interface ThermalPrinterConfig {
   type: 'usb' | 'network' | 'serial';
   printerName?: string;
@@ -751,7 +753,7 @@ export class ThermalPrinterService {
 
   private async loadConfig(): Promise<ThermalPrinterConfig | null> {
     try {
-      const config = await window.spark.kv.get<ThermalPrinterConfig>('thermal-printer-config');
+      const config = readKVValue<ThermalPrinterConfig | null>('thermal-printer-config', null);
       return config || null;
     } catch {
       return null;
@@ -759,7 +761,7 @@ export class ThermalPrinterService {
   }
 
   async saveConfig(config: ThermalPrinterConfig): Promise<void> {
-    await window.spark.kv.set('thermal-printer-config', config);
+    writeKVValue('thermal-printer-config', config);
     this.config = config;
   }
 }

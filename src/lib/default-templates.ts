@@ -1,4 +1,5 @@
 import type { LabelTemplate } from '@/types';
+import { readKVValue, writeKVValue } from '@/lib/kv-storage';
 
 export const defaultLabelTemplates: LabelTemplate[] = [
   {
@@ -149,10 +150,10 @@ export const defaultLabelTemplates: LabelTemplate[] = [
 
 export async function initializeDefaultTemplates(): Promise<void> {
   try {
-    const existingTemplates = await window.spark.kv.get<LabelTemplate[]>('label-templates');
+    const existingTemplates = readKVValue<LabelTemplate[]>('label-templates', []);
     
     if (!existingTemplates || existingTemplates.length === 0) {
-      await window.spark.kv.set('label-templates', defaultLabelTemplates);
+      writeKVValue('label-templates', defaultLabelTemplates);
     }
   } catch (error) {
     console.error('Error initializing default templates:', error);

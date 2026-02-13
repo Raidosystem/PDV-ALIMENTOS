@@ -2,6 +2,7 @@ import { Gear, Printer, Scales, Barcode } from '@phosphor-icons/react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import PrinterSettings from './settings/PrinterSettings';
+import ScaleSettings from './settings/ScaleSettings';
 
 export default function SettingsModule() {
   return (
@@ -42,20 +43,7 @@ export default function SettingsModule() {
         </TabsContent>
 
         <TabsContent value="scale">
-          <Card className="bg-card border-border">
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <Scales size={24} />
-                Configuração de Balança
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="text-center py-12">
-              <Scales size={64} className="mx-auto text-muted-foreground mb-4" />
-              <p className="text-muted-foreground">
-                Configurações de balança (porta serial, protocolo, estabilização)
-              </p>
-            </CardContent>
-          </Card>
+          <ScaleSettings />
         </TabsContent>
 
         <TabsContent value="barcode">

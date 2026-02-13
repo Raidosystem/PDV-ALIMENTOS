@@ -1,8 +1,10 @@
 import { useState, useRef, useEffect } from 'react';
+import { useKV } from '@github/spark/hooks';
 import { Scales, Printer, X, ArrowsClockwise, CheckCircle, PlugsConnected, NumberZero } from '@phosphor-icons/react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Switch } from '@/components/ui/switch';
 import {
   Dialog,
   DialogContent,
@@ -35,6 +37,8 @@ export default function WeightLabelDialog({
   const [isPrinting, setIsPrinting] = useState(false);
   const [isLiveMode, setIsLiveMode] = useState(false);
   const [isTaring, setIsTaring] = useState(false);
+  const [autoTareEnabled, setAutoTareEnabled] = useKV<boolean>('scale-auto-tare-enabled', false);
+  const [hasAutoTared, setHasAutoTared] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
   
   const { status, lastWeightReading, readWeight, isScaleConnected, tareScale } = useBridgeService();
@@ -51,8 +55,24 @@ export default function WeightLabelDialog({
     if (!open) {
       setIsLiveMode(false);
       setWeight('');
+      setHasAutoTared(false);
+    } else if (open && autoTareEnabled && isScaleConnected && !hasAutoTared) {
+      handleAutoTare();
     }
   }, [open]);
+
+  const handleAutoTare = async () => {
+    setIsTaring(true);
+    try {
+      await tareScale();
+      setHasAutoTared(true);
+      toast.success('Balança tarada automaticamente');
+    } catch (error: any) {
+      toast.error('Erro ao tarar balança: ' + error.message);
+    } finally {
+      setIsTaring(false);
+    }
+  };
 
   const handleReadScale = async () => {
     if (!isScaleConnected) {
@@ -208,29 +228,42 @@ export default function WeightLabelDialog({
 
           <div className="space-y-4">
             {isScaleConnected && (
-              <div className="flex items-center justify-between p-3 bg-secondary/20 rounded-lg border border-secondary/40">
-                <div className="flex items-center gap-2">
-                  <div className={`w-2 h-2 rounded-full ${isLiveMode ? 'bg-secondary animate-pulse' : 'bg-muted-foreground/40'}`} />
-                  <span className="text-sm font-medium">Leitura Contínua</span>
-                  {lastWeightReading && isLiveMode && (
-                    <Badge variant={lastWeightReading.stable ? "default" : "outline"} className="text-xs">
-                      {lastWeightReading.stable ? (
-                        <><CheckCircle size={12} className="mr-1" /> Estável</>
-                      ) : (
-                        'Instável'
-                      )}
-                    </Badge>
-                  )}
+              <>
+                <div className="flex items-center justify-between p-3 bg-accent/20 rounded-lg border border-accent/40">
+                  <div className="flex flex-col gap-1">
+                    <span className="text-sm font-medium">Tarar automaticamente</span>
+                    <span className="text-xs text-muted-foreground">Zera a balança ao abrir o diálogo</span>
+                  </div>
+                  <Switch
+                    checked={autoTareEnabled}
+                    onCheckedChange={setAutoTareEnabled}
+                  />
                 </div>
-                <Button
-                  variant={isLiveMode ? "default" : "outline"}
-                  size="sm"
-                  onClick={toggleLiveMode}
-                  className="h-8"
-                >
-                  {isLiveMode ? 'Desativar' : 'Ativar'}
-                </Button>
-              </div>
+
+                <div className="flex items-center justify-between p-3 bg-secondary/20 rounded-lg border border-secondary/40">
+                  <div className="flex items-center gap-2">
+                    <div className={`w-2 h-2 rounded-full ${isLiveMode ? 'bg-secondary animate-pulse' : 'bg-muted-foreground/40'}`} />
+                    <span className="text-sm font-medium">Leitura Contínua</span>
+                    {lastWeightReading && isLiveMode && (
+                      <Badge variant={lastWeightReading.stable ? "default" : "outline"} className="text-xs">
+                        {lastWeightReading.stable ? (
+                          <><CheckCircle size={12} className="mr-1" /> Estável</>
+                        ) : (
+                          'Instável'
+                        )}
+                      </Badge>
+                    )}
+                  </div>
+                  <Button
+                    variant={isLiveMode ? "default" : "outline"}
+                    size="sm"
+                    onClick={toggleLiveMode}
+                    className="h-8"
+                  >
+                    {isLiveMode ? 'Desativar' : 'Ativar'}
+                  </Button>
+                </div>
+              </>
             )}
 
             <div className="flex gap-2">

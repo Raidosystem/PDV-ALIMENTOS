@@ -9,7 +9,8 @@ import {
   CreditCard,
   Receipt,
   ChartBar,
-  Gear
+  Gear,
+  Plugs
 } from '@phosphor-icons/react';
 import Dashboard from './components/modules/Dashboard';
 import POS from './components/modules/POS';
@@ -21,6 +22,7 @@ import CashRegisterModule from './components/modules/CashRegister';
 import Financial from './components/modules/Financial';
 import Reports from './components/modules/Reports';
 import SettingsModule from './components/modules/Settings';
+import BridgeLocal from './components/modules/BridgeLocal';
 import Sidebar from './components/layout/Sidebar';
 import Topbar from './components/layout/Topbar';
 
@@ -34,7 +36,8 @@ export type Module =
   | 'register'
   | 'financial'
   | 'reports'
-  | 'settings';
+  | 'settings'
+  | 'bridge';
 
 export interface MenuItem {
   id: Module;
@@ -52,6 +55,7 @@ const menuItems: MenuItem[] = [
   { id: 'register', label: 'Caixa', icon: CreditCard },
   { id: 'financial', label: 'Financeiro', icon: Receipt },
   { id: 'reports', label: 'Relatórios', icon: ChartBar },
+  { id: 'bridge', label: 'Bridge Local', icon: Plugs },
   { id: 'settings', label: 'Configurações', icon: Gear },
 ];
 
@@ -90,6 +94,8 @@ function App() {
         return <Financial />;
       case 'reports':
         return <Reports />;
+      case 'bridge':
+        return <BridgeLocal />;
       case 'settings':
         return <SettingsModule />;
       default:

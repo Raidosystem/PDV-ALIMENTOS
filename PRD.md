@@ -27,11 +27,11 @@ This is a complete ERP/POS system with multiple interconnected modules: sales, i
 - **Success criteria**: Complete a multi-item sale in under 30 seconds, scale reading accurate to 2 decimals, supports multiple simultaneous payment methods
 
 ### Scale & Label Integration
-- **Functionality**: Read weight from serial/USB scale, auto-calculate pricing, print thermal labels with product name, weight, price/kg, total, date, batch, expiration, optional barcode/QR. Supports direct ESC/POS thermal printing via Web Serial API, WebUSB, network connection, or Bridge Local application
-- **Purpose**: Essential for fish/meat markets where products are sold by weight with individual labeling. Thermal printing provides fast, professional labels without paper waste
-- **Trigger**: Product selection in POS (weighted products automatically open dialog), or "Read Scale" button in weight dialog
-- **Progression**: Select weighted product → Weight dialog opens → Click "Read Scale" (simulated weight for demo) → System displays weight and calculates total (weight × unit price) → Click "Imprimir Etiqueta" to print thermal label OR "Adicionar ao Carrinho" to add to cart → Thermal label prints with ESC/POS commands including product name, weight, prices, batch info, expiration date
-- **Success criteria**: Weight dialog provides clear interface with instant calculation preview, thermal labels print in under 2 seconds with proper formatting, ESC/POS commands support 58mm and 80mm paper widths, labels include all required fields (product, weight, prices, dates), barcode generation works for EAN-13 codes
+- **Functionality**: Read weight from serial/USB scale with real-time live updates via WebSocket, auto-calculate pricing, print thermal labels with product name, weight, price/kg, total, date, batch, expiration, optional barcode/QR. Supports direct ESC/POS thermal printing via Web Serial API, WebUSB, network connection, or Bridge Local application. Live weight reading mode provides continuous weight updates with stability indicator
+- **Purpose**: Essential for fish/meat markets where products are sold by weight with individual labeling. Thermal printing provides fast, professional labels without paper waste. Live weight reading enables efficient checkout without manual button pressing
+- **Trigger**: Product selection in POS (weighted products automatically open dialog), or "Read Scale" button in weight dialog, or "Ativar" button to enable continuous live reading mode
+- **Progression**: Select weighted product → Weight dialog opens → If scale connected, shows connection status and live reading toggle → Option 1: Click "Read Scale" button for single weight reading → Option 2: Click "Ativar" to enable continuous live reading mode → System continuously displays real-time weight with stability indicator (green checkmark when stable) → Weight automatically updates in input field → System displays weight and calculates total (weight × unit price) → Click "Imprimir Etiqueta" to print thermal label OR "Adicionar ao Carrinho" to add to cart → Thermal label prints with ESC/POS commands including product name, weight, prices, batch info, expiration date
+- **Success criteria**: Weight dialog provides clear interface with instant calculation preview, live weight reading mode updates 2-10 times per second via WebSocket, stability indicator accurately reflects stable vs unstable readings, thermal labels print in under 2 seconds with proper formatting, ESC/POS commands support 58mm and 80mm paper widths, labels include all required fields (product, weight, prices, dates), barcode generation works for EAN-13 codes, live mode can be toggled on/off, manual input still available when live mode disabled
 
 ### Thermal Printer Integration
 - **Functionality**: Complete thermal printer (ESC/POS) integration supporting multiple connection methods (Web Serial API, WebUSB, Network/IP, Bridge Local). Features weight labels for POS, batch labels with QR codes for inventory, and sale receipts. Includes configuration interface for printer setup, connection testing, paper width selection (58mm/80mm), and automatic device discovery for printers and scales
@@ -106,7 +106,7 @@ This is a complete ERP/POS system with multiple interconnected modules: sales, i
 ## Edge Case Handling
 
 - **Offline Operation** - PWA with local storage syncs transactions when connection returns; sales continue uninterrupted
-- **Scale Connection Loss** - Manual weight entry allowed with supervisor override; alerts operator to check scale
+- **Scale Connection Loss** - Manual weight entry allowed with supervisor override; alerts operator to check scale; live reading mode automatically disables when scale disconnects
 - **Expired Product Sale** - Blocks transaction by default; requires manager override with reason code for discounted/clearance sales
 - **Credit Limit Exceeded** - Prevents sale completion; offers to convert to cash/card or request limit increase
 - **Fiscal API Failure** - Queues emission for retry; allows contingency mode with paper backup per regulations
@@ -121,7 +121,7 @@ This is a complete ERP/POS system with multiple interconnected modules: sales, i
 - **Network Device Not Responding** - Times out after 500ms per device; shows as "unknown" status; allows test connection to verify
 - **Bridge Service Offline** - Shows warning banner with download link; queues print/scale requests; degrades to manual weight entry
 - **WebSocket Connection Lost** - Auto-reconnects every 5 seconds; shows reconnecting status; fallback to polling if WS unavailable
-- **Scale Reading Unstable** - Weight dialog requires stable reading before allowing add to cart; visual indicator shows stability status
+- **Scale Reading Unstable** - Weight dialog shows visual indicator (badge) for stability status; live reading mode automatically detects when weight becomes stable; allows manual override if needed but warns user
 - **Printer Out of Paper** - ESC/POS error returned from bridge; shows toast with clear message; allows retry or queue for later
 - **Serial Port Access Denied** - Desktop bridge shows permission error with OS-specific instructions (Linux: dialout group, Windows: admin)
 

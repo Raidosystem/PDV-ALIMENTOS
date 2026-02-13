@@ -1,5 +1,5 @@
-import { useState, useRef } from 'react';
-import { Scales, Printer, X, ArrowsClockwise } from '@phosphor-icons/react';
+import { useState, useRef, useEffect } from 'react';
+import { Scales, Printer, X, ArrowsClockwise, CheckCircle, PlugsConnected } from '@phosphor-icons/react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -15,6 +15,7 @@ import { Badge } from '@/components/ui/badge';
 import { toast } from 'sonner';
 import type { Product } from '@/types';
 import { thermalPrinter, type WeightLabel } from '@/lib/thermal-printer';
+import { useBridgeService } from '@/hooks/use-bridge-service';
 
 interface WeightLabelDialogProps {
   open: boolean;
@@ -32,19 +33,62 @@ export default function WeightLabelDialog({
   const [weight, setWeight] = useState('');
   const [isReading, setIsReading] = useState(false);
   const [isPrinting, setIsPrinting] = useState(false);
+  const [isLiveMode, setIsLiveMode] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
+  
+  const { status, lastWeightReading, readWeight, isScaleConnected } = useBridgeService();
+
+  useEffect(() => {
+    if (isLiveMode && lastWeightReading && open) {
+      if (lastWeightReading.stable) {
+        setWeight(lastWeightReading.weight.toFixed(3));
+      }
+    }
+  }, [lastWeightReading, isLiveMode, open]);
+
+  useEffect(() => {
+    if (!open) {
+      setIsLiveMode(false);
+      setWeight('');
+    }
+  }, [open]);
 
   const handleReadScale = async () => {
+    if (!isScaleConnected) {
+      toast.error('Balança não conectada');
+      return;
+    }
+
     setIsReading(true);
     try {
-      await new Promise(resolve => setTimeout(resolve, 1500));
-      const simulatedWeight = (Math.random() * 2 + 0.1).toFixed(3);
-      setWeight(simulatedWeight);
-      toast.success('Peso lido da balança');
+      const reading = await readWeight();
+      setWeight(reading.weight.toFixed(3));
+      
+      if (reading.stable) {
+        toast.success('Peso lido da balança');
+      } else {
+        toast.warning('Peso instável - aguarde estabilização');
+      }
     } catch (error: any) {
       toast.error('Erro ao ler balança: ' + error.message);
     } finally {
       setIsReading(false);
+    }
+  };
+
+  const toggleLiveMode = () => {
+    if (!isScaleConnected) {
+      toast.error('Balança não conectada');
+      return;
+    }
+    
+    const newMode = !isLiveMode;
+    setIsLiveMode(newMode);
+    
+    if (newMode) {
+      toast.success('Modo de leitura contínua ativado');
+    } else {
+      toast.info('Modo de leitura contínua desativado');
     }
   };
 
@@ -120,8 +164,15 @@ export default function WeightLabelDialog({
             <Scales size={24} className="text-primary" />
             Venda por Peso
           </DialogTitle>
-          <DialogDescription>
-            Informe o peso do produto para calcular o valor total
+          <DialogDescription className="flex items-center gap-2">
+            {isScaleConnected ? (
+              <span className="flex items-center gap-1 text-secondary">
+                <PlugsConnected size={14} />
+                Balança conectada
+              </span>
+            ) : (
+              <span className="text-muted-foreground">Balança desconectada</span>
+            )}
           </DialogDescription>
         </DialogHeader>
 
@@ -138,6 +189,32 @@ export default function WeightLabelDialog({
           <Separator />
 
           <div className="space-y-4">
+            {isScaleConnected && (
+              <div className="flex items-center justify-between p-3 bg-secondary/20 rounded-lg border border-secondary/40">
+                <div className="flex items-center gap-2">
+                  <div className={`w-2 h-2 rounded-full ${isLiveMode ? 'bg-secondary animate-pulse' : 'bg-muted-foreground/40'}`} />
+                  <span className="text-sm font-medium">Leitura Contínua</span>
+                  {lastWeightReading && isLiveMode && (
+                    <Badge variant={lastWeightReading.stable ? "default" : "outline"} className="text-xs">
+                      {lastWeightReading.stable ? (
+                        <><CheckCircle size={12} className="mr-1" /> Estável</>
+                      ) : (
+                        'Instável'
+                      )}
+                    </Badge>
+                  )}
+                </div>
+                <Button
+                  variant={isLiveMode ? "default" : "outline"}
+                  size="sm"
+                  onClick={toggleLiveMode}
+                  className="h-8"
+                >
+                  {isLiveMode ? 'Desativar' : 'Ativar'}
+                </Button>
+              </div>
+            )}
+
             <div className="flex gap-2">
               <div className="flex-1 space-y-2">
                 <Label htmlFor="weight">Peso ({product.unit})</Label>
@@ -151,6 +228,7 @@ export default function WeightLabelDialog({
                   onChange={(e) => setWeight(e.target.value)}
                   className="font-mono text-lg"
                   autoFocus
+                  disabled={isLiveMode}
                 />
               </div>
               <div className="flex items-end">
@@ -158,8 +236,9 @@ export default function WeightLabelDialog({
                   variant="outline"
                   size="lg"
                   onClick={handleReadScale}
-                  disabled={isReading}
+                  disabled={isReading || !isScaleConnected || isLiveMode}
                   className="h-[42px]"
+                  title={!isScaleConnected ? 'Balança não conectada' : 'Ler peso da balança'}
                 >
                   {isReading ? (
                     <ArrowsClockwise className="animate-spin" size={20} />

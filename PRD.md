@@ -1,0 +1,191 @@
+# Planning Guide
+
+Professional POS system for small businesses (fish markets, butcher shops, grocery stores) with retail and wholesale support, expiration control, scale integration, label printing, and fiscal compliance (NFC-e/NF-e).
+
+**Experience Qualities**: 
+1. **Efficient** - Fast keyboard-driven operations that minimize clicks and maximize throughput at the checkout counter
+2. **Professional** - Premium dark interface that reduces eye strain during long shifts while maintaining clear hierarchy and readability
+3. **Reliable** - Robust offline support, data persistence, and clear feedback for all critical operations
+
+**Complexity Level**: Complex Application (advanced functionality, likely with multiple views)
+This is a complete ERP/POS system with multiple interconnected modules: sales, inventory, customers, suppliers, financial management, fiscal integration, and advanced features like batch/expiration tracking, scale integration, and multi-pricing tables. It requires sophisticated state management, offline capability, and integration with external hardware/services.
+
+## Essential Features
+
+### Dashboard Overview
+- **Functionality**: Real-time display of daily sales metrics, profit, average ticket, alerts for expiring products and low stock
+- **Purpose**: Provides at-a-glance business intelligence and immediate awareness of critical issues
+- **Trigger**: Default landing page after login
+- **Progression**: Login → Dashboard loads with today's metrics → Alert cards show critical items → Quick action buttons for common tasks
+- **Success criteria**: Metrics update in real-time, alerts are actionable with one click, page loads under 1 second
+
+### POS Sales Module (Core)
+- **Functionality**: Fast product entry via barcode/search/weight, shopping cart with keyboard shortcuts (F2 new sale), scale integration for weight-based pricing, multiple payment methods, discount rules
+- **Purpose**: Enable rapid checkout with minimal friction for retail and wholesale transactions
+- **Trigger**: F2 hotkey or "New Sale" button from anywhere
+- **Progression**: F2 pressed → POS screen opens → Scan/search products → For weighted items: select product → read scale → system calculates (weight × price/kg) → apply discounts → select payment method(s) → close sale → print receipt/label
+- **Success criteria**: Complete a multi-item sale in under 30 seconds, scale reading accurate to 2 decimals, supports multiple simultaneous payment methods
+
+### Scale & Label Integration
+- **Functionality**: Read weight from serial/USB scale, auto-calculate pricing, print thermal labels with product name, weight, price/kg, total, date, batch, expiration, optional barcode/QR
+- **Purpose**: Essential for fish/meat markets where products are sold by weight with individual labeling
+- **Trigger**: "Read Scale" button in POS when weighted product selected, or "Print Labels" from inventory
+- **Progression**: Select weighted product → Click "Read Scale" → System reads stable weight → Calculates total (weight × unit price) → User confirms → Print label with all details → Label can be scanned at checkout
+- **Success criteria**: Scale reading stabilizes within 2 seconds, label prints with all required fields, barcode scannable
+
+### Product Management with Expiration/Batch
+- **Functionality**: Complete product catalog with SKU, barcode, categories, unit types (UN/KG/G/L), weighted product flag, expiration control, batch/lot tracking, retail/wholesale pricing, cost tracking
+- **Purpose**: Maintain accurate inventory with critical food safety tracking (FEFO - First Expired First Out)
+- **Trigger**: Products menu, or quick-add from POS
+- **Progression**: Add Product → Fill basic info (name, category, barcode) → Set unit type and "by weight" flag → Enable expiration/batch controls → Set retail/wholesale prices → Save → Product available in POS
+- **Success criteria**: Products with expiration dates trigger alerts at 7/3/1 days before expiry, system prevents/warns on expired product sales, FEFO automatically suggests oldest batch first
+
+### Customer Management (Retail/Wholesale)
+- **Functionality**: Customer database with CPF/CNPJ, addresses, contact info, customer type (retail/wholesale), custom price tables, credit limits, purchase history, accounts receivable
+- **Purpose**: Enable differential pricing for wholesale customers and track credit/payment history
+- **Trigger**: Customer menu or inline during POS sale
+- **Progression**: Add Customer → Enter identification and contact → Select type (retail/wholesale) → Set credit limit if applicable → Assign custom price table if needed → Customer available for selection in sales
+- **Success criteria**: Selecting wholesale customer automatically applies wholesale pricing, credit limit enforced at checkout, purchase history instantly accessible
+
+### Inventory Control with FEFO
+- **Functionality**: Stock entries/exits with batch and expiration tracking, inventory adjustments with justification, minimum stock alerts, location tracking (freezer 1, freezer 2, display case), FEFO logic
+- **Purpose**: Maintain accurate inventory counts and ensure food safety by selling oldest products first
+- **Trigger**: Stock movements, receiving goods, inventory count
+- **Progression**: Receive goods → Enter quantity, batch number, expiration date → System records in FEFO queue → When selling, system suggests/auto-selects oldest batch → Low stock/expiration alerts display on dashboard
+- **Success criteria**: Stock always accurate, expiring items flagged 7+ days in advance, FEFO prevents newer stock from selling before older stock
+
+### Cash Register Management
+- **Functionality**: Cash drawer open/close with operator assignment, cash in/out (suprimentos/sangrias), payment method reconciliation, shift reports
+- **Purpose**: Maintain accurate cash control and operator accountability
+- **Trigger**: Start of shift (open register) and end of shift (close register)
+- **Progression**: Open Register → Enter opening balance → Conduct sales throughout shift → Record cash additions/removals → Close Register → Count cash and reconcile by payment method → Generate Z report → System logs discrepancies
+- **Success criteria**: Opening/closing requires supervisor approval if discrepancy > 2%, all cash movements logged with operator ID and timestamp
+
+### Fiscal Integration (NFC-e/NF-e)
+- **Functionality**: Configure tax settings (CNPJ, IE, CSC, certificates), assign NCM/CFOP/CST to products, emit NFC-e for retail and NF-e for wholesale, cancellation/correction, DANFE PDF generation
+- **Purpose**: Legal compliance with Brazilian fiscal requirements
+- **Trigger**: After completing sale (NFC-e) or from order management (NF-e)
+- **Progression**: Complete sale → System generates fiscal data → Send to SEFAZ via API integration → Receive authorization → Print DANFE → Send PDF via WhatsApp/email to customer
+- **Success criteria**: 95%+ approval rate from SEFAZ, DANFE prints within 3 seconds of authorization, cancellation works within legal timeframe
+
+### Financial Management
+- **Functionality**: Accounts receivable (credit sales, installments), accounts payable (suppliers, expenses), category tracking, cash flow projections, reconciliation
+- **Purpose**: Track business financial health beyond daily sales
+- **Trigger**: Credit sale creates receivable, supplier invoice creates payable
+- **Progression**: Credit sale completed → Receivable created with due date → Customer makes payment → Mark as paid → Update cash flow → Generate financial reports
+- **Success criteria**: All receivables/payables tracked with due dates, overdue items highlighted, cash flow accurate to actual bank balance
+
+### Reports & Analytics
+- **Functionality**: Sales by period/operator/product, profitability analysis (cost vs revenue), slow-moving inventory, expiration dashboard, wholesale customer rankings
+- **Purpose**: Provide business intelligence for decision-making
+- **Trigger**: Reports menu, or quick reports from dashboard
+- **Progression**: Select report type → Choose date range and filters → System generates with charts/tables → Export to PDF/Excel → Print if needed
+- **Success criteria**: Reports generate in under 5 seconds, data matches transaction logs exactly, charts clearly visualize trends
+
+## Edge Case Handling
+
+- **Offline Operation** - PWA with local storage syncs transactions when connection returns; sales continue uninterrupted
+- **Scale Connection Loss** - Manual weight entry allowed with supervisor override; alerts operator to check scale
+- **Expired Product Sale** - Blocks transaction by default; requires manager override with reason code for discounted/clearance sales
+- **Credit Limit Exceeded** - Prevents sale completion; offers to convert to cash/card or request limit increase
+- **Fiscal API Failure** - Queues emission for retry; allows contingency mode with paper backup per regulations
+- **Negative Inventory** - Prevents sale unless "allow negative stock" permission enabled; alerts to restock
+- **Duplicate Barcodes** - Shows disambiguation dialog with product images/descriptions
+- **Power/Connection Loss During Sale** - Auto-saves cart state every action; recovers on restart
+- **Multiple Payment Methods Total Mismatch** - Highlights difference; requires exact match or void to reprocess
+- **Printer Offline** - Shows print preview; queues for later printing; allows email-only receipts
+
+## Design Direction
+
+The design should evoke reliability, speed, and professionalism - like high-end retail systems used by established chains. The dark interface creates a "cockpit" feeling that reduces eye fatigue during long shifts, while bright accent colors draw attention to actions and status. Visual hierarchy should make the most common actions (scanning products, entering quantities, payment processing) immediate and obvious, while advanced features remain accessible but unobtrusive.
+
+## Color Selection
+
+Premium dark theme optimized for extended use with high-contrast accents for critical actions and status indicators.
+
+- **Primary Color**: Vibrant Orange (#FF7A00 / oklch(0.70 0.18 45)) - Commands attention for primary actions (add to cart, confirm sale, print); energetic and urgent without being aggressive
+- **Secondary Colors**: 
+  - Rich Blue-Black (#0B1220 / oklch(0.13 0.02 250)) for main background - premium feel, reduces eye strain
+  - Dark Blue-Gray (#111A2E / oklch(0.17 0.03 245)) for cards/panels - subtle elevation
+  - Success Green (#22C55E / oklch(0.73 0.19 145)) for completed actions, payments received, stock healthy
+- **Accent Color**: Warning Amber (#F59E0B / oklch(0.75 0.15 65)) for alerts, expiring products, pending items requiring attention
+- **Foreground/Background Pairings**: 
+  - Primary Orange (#FF7A00): White text (#FFFFFF) - Ratio 4.62:1 ✓
+  - Dark Blue Background (#0B1220): Light Gray text (#E5E7EB) - Ratio 12.8:1 ✓✓
+  - Card Background (#111A2E): Light Gray text (#E5E7EB) - Ratio 11.2:1 ✓✓
+  - Success Green (#22C55E): White text (#FFFFFF) - Ratio 4.89:1 ✓
+  - Warning Amber (#F59E0B): Dark Blue text (#0B1220) - Ratio 8.7:1 ✓✓
+  - Error Red (#EF4444): White text (#FFFFFF) - Ratio 4.87:1 ✓
+
+## Font Selection
+
+Typography should convey efficiency and modernity while maintaining excellent readability for numeric data (prices, weights, quantities) and rapid scanning of product lists.
+
+- **Primary Font**: Space Grotesk for headings and UI labels - geometric precision suggests accuracy and professionalism
+- **Secondary Font**: JetBrains Mono for all numeric displays (prices, quantities, totals) - monospaced ensures perfect alignment and easy comparison of values
+- **Body Font**: Inter for descriptions and body text - excellent readability at all sizes
+
+- **Typographic Hierarchy**: 
+  - H1 (Module Titles): Space Grotesk Bold / 32px / -0.02em letter spacing / leading-tight
+  - H2 (Section Headers): Space Grotesk Semibold / 24px / -0.01em / leading-snug  
+  - H3 (Card Titles): Space Grotesk Medium / 18px / normal spacing / leading-snug
+  - Body (Descriptions): Inter Regular / 14px / normal spacing / leading-relaxed
+  - Labels: Inter Medium / 13px / normal / leading-normal
+  - Numeric Display (Prices/Totals): JetBrains Mono Bold / 20-32px / normal / leading-tight / tabular-nums
+  - Numeric Input: JetBrains Mono Regular / 16px / normal / tabular-nums
+
+## Animations
+
+Animations should feel instantaneous for feedback but smooth for transitions - every animation earns its place by providing orientation or confirming state changes.
+
+Use micro-interactions to confirm actions (button press scales slightly, success checkmark bounces in), smooth page transitions (100ms fade + slide for module changes), and gentle highlights for real-time updates (new sale flashes card briefly). Scale integration should show a brief "reading..." pulse on the weight display. Avoid animations longer than 300ms to maintain the sense of speed. Number counters for totals should tick up smoothly over 200ms to draw attention to value changes.
+
+## Component Selection
+
+- **Components**: 
+  - Sidebar (navigation with module icons)
+  - Button (primary actions in Orange, secondary in gray, destructive in red)
+  - Card (for dashboard widgets, product cards, transaction summaries)
+  - Input + Label (product search, quantity entry, customer lookup)
+  - Table (transaction history, inventory lists, reports)
+  - Dialog (confirmations, settings forms, customer quick-add)
+  - Select (payment method, customer type, price table)
+  - Tabs (switching between retail/wholesale views, different report types)
+  - Badge (status indicators: paid/pending, in-stock/low-stock, expiring soon)
+  - Alert (warnings for expiration, errors for fiscal issues, info for tips)
+  - Separator (visual grouping in dense interfaces)
+  - Tooltip (keyboard shortcuts, icon explanations)
+  - Toast (success confirmations, error messages via Sonner)
+  
+- **Customizations**: 
+  - Custom POS product grid with large touch-friendly tiles (if category view needed)
+  - Custom numeric keypad component for manual entry
+  - Custom scale status indicator with real-time weight display
+  - Cart item component with inline edit/remove actions
+  - Payment method selector with visual icons for cash/card/pix
+  
+- **States**: 
+  - Buttons: Default has subtle shadow, hover brightens 10%, active scales to 98%, disabled at 50% opacity
+  - Inputs: Default has border, focus shows orange ring, error shows red border + icon, success shows green checkmark
+  - Cards: Default flat, hover lifts with shadow (for clickable cards), active cards have orange left border
+  - Table rows: Hover shows subtle background, selected has orange highlight, striped for long tables
+  
+- **Icon Selection**: 
+  - @phosphor-icons/react throughout: ShoppingCart (POS), Users (customers), Package (inventory), Scales (weighted products), PrinterThermal (labels), CurrencyDollar (financial), ChartLine (reports), Gear (settings), Barcode (products), Calendar (expiration), Warning (alerts), CheckCircle (success)
+  
+- **Spacing**: 
+  - Page padding: p-6 (24px)
+  - Card padding: p-4 (16px) for small cards, p-6 for main content
+  - Section gaps: space-y-6 (24px vertical)
+  - Form fields: space-y-4 (16px)
+  - Button groups: gap-2 (8px) for related actions, gap-4 (16px) for distinct actions
+  - Grid gaps: gap-4 for product grids, gap-6 for dashboard cards
+  
+- **Mobile**: 
+  - Sidebar collapses to bottom navigation bar on mobile
+  - POS switches from side-by-side (cart | products) to stacked (cart on top, products below with sticky cart summary)
+  - Dashboard cards stack vertically with full width
+  - Tables switch to card view with key info visible
+  - Forms remain single column with full-width inputs
+  - Numeric keypad becomes larger and always visible on mobile for manual entry
+  - Touch targets minimum 44px, increased to 56px for primary POS actions

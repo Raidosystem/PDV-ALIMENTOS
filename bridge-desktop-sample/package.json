@@ -1,0 +1,37 @@
+{
+  "name": "pdv-pro-bridge-local",
+  "version": "1.0.0",
+  "description": "Bridge Local - Hardware communication service for PDV Pro",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "nodemon server.js",
+    "build": "pkg . --targets node18-win-x64,node18-linux-x64,node18-macos-x64 --output dist/bridge-local"
+  },
+  "keywords": [
+    "pos",
+    "hardware",
+    "printer",
+    "scale",
+    "bridge"
+  ],
+  "author": "PDV Pro",
+  "license": "PROPRIETARY",
+  "dependencies": {
+    "express": "^4.18.2",
+    "ws": "^8.14.2",
+    "cors": "^2.8.5",
+    "serialport": "^12.0.0",
+    "node-thermal-printer": "^4.4.0"
+  },
+  "devDependencies": {
+    "nodemon": "^3.0.1",
+    "pkg": "^5.8.1"
+  },
+  "pkg": {
+    "assets": [
+      "node_modules/**/*"
+    ],
+    "outputPath": "dist"
+  }
+}

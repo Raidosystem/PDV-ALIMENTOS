@@ -1,5 +1,6 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useKV } from '@github/spark/hooks';
+import { useBridgeService } from '@/hooks/use-bridge-service';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -22,10 +23,12 @@ import {
   Info,
   Download,
   Gear,
-  MagnifyingGlass
+  MagnifyingGlass,
+  Warning
 } from '@phosphor-icons/react';
 import { PrinterConfig, ScaleConfig, BridgeStatus, DiscoveredDevice } from '@/types/bridge';
 import DeviceDiscovery from './settings/DeviceDiscovery';
+import LiveWeightDisplay from './bridge/LiveWeightDisplay';
 
 const DEFAULT_PRINTER_CONFIG: PrinterConfig = {
   connectionType: 'network',
@@ -51,19 +54,32 @@ export default function BridgeLocal() {
   const [printerConfig, setPrinterConfig] = useKV<PrinterConfig>('bridge-printer-config', DEFAULT_PRINTER_CONFIG);
   const [scaleConfig, setScaleConfig] = useKV<ScaleConfig>('bridge-scale-config', DEFAULT_SCALE_CONFIG);
 
-  const [bridgeStatus, setBridgeStatus] = useState<BridgeStatus>({
-    running: false,
-    version: '1.0.0',
-    printerConnected: false,
-    scaleConnected: false,
-    lastActivity: null
-  });
+  const {
+    status: bridgeStatus,
+    lastWeightReading,
+    configurePrinter,
+    configureScale,
+    testPrinter,
+    readWeight,
+    isConnected,
+    isPrinterConnected,
+    isScaleConnected
+  } = useBridgeService();
 
   const [testing, setTesting] = useState<'printer' | 'scale' | null>(null);
   const [showDiscovery, setShowDiscovery] = useState(false);
 
   const currentPrinterConfig = printerConfig || DEFAULT_PRINTER_CONFIG;
   const currentScaleConfig = scaleConfig || DEFAULT_SCALE_CONFIG;
+
+  useEffect(() => {
+    if (lastWeightReading && testing === 'scale') {
+      toast.success('Leitura concluída', {
+        description: `Peso: ${lastWeightReading.weight.toFixed(3)} ${lastWeightReading.unit}${lastWeightReading.stable ? ' (estável)' : ''}`
+      });
+      setTesting(null);
+    }
+  }, [lastWeightReading, testing]);
 
   const handleDeviceSelect = (device: DiscoveredDevice) => {
     if (device.type === 'printer') {
@@ -95,77 +111,92 @@ export default function BridgeLocal() {
     setShowDiscovery(false);
   };
 
-  const handleStartBridge = async () => {
-    toast.info('Iniciando Bridge Local...', { description: 'Conectando aos dispositivos' });
-    
-    setTimeout(() => {
-      setBridgeStatus(prev => ({
-        ...prev,
-        running: true,
-        printerConnected: currentPrinterConfig.enabled,
-        scaleConnected: currentScaleConfig.enabled,
-        lastActivity: new Date().toISOString()
-      }));
-      toast.success('Bridge Local iniciado', { description: 'Dispositivos conectados com sucesso' });
-    }, 1500);
-  };
-
-  const handleStopBridge = () => {
-    setBridgeStatus({
-      running: false,
-      version: '1.0.0',
-      printerConnected: false,
-      scaleConnected: false,
-      lastActivity: null
-    });
-    toast.info('Bridge Local parado');
-  };
-
   const handleTestPrinter = async () => {
+    if (!isConnected) {
+      toast.error('Bridge não conectado', {
+        description: 'O serviço Bridge Local não está rodando'
+      });
+      return;
+    }
+
     setTesting('printer');
     toast.info('Enviando teste para impressora...');
 
-    setTimeout(() => {
+    try {
+      await testPrinter();
       setTesting(null);
-      if (bridgeStatus.running && bridgeStatus.printerConnected) {
-        toast.success('Impressão de teste concluída', {
-          description: 'Verifique se a etiqueta foi impressa corretamente'
-        });
-      } else {
-        toast.error('Falha no teste', {
-          description: 'Certifique-se de que o Bridge está rodando e a impressora está conectada'
-        });
-      }
-    }, 2000);
+      toast.success('Impressão de teste concluída', {
+        description: 'Verifique se a etiqueta foi impressa corretamente'
+      });
+    } catch (error) {
+      setTesting(null);
+      toast.error('Falha no teste', {
+        description: 'Erro ao imprimir. Verifique a configuração da impressora.'
+      });
+    }
   };
 
   const handleTestScale = async () => {
+    if (!isConnected) {
+      toast.error('Bridge não conectado', {
+        description: 'O serviço Bridge Local não está rodando'
+      });
+      return;
+    }
+
     setTesting('scale');
     toast.info('Lendo balança...');
 
-    setTimeout(() => {
+    try {
+      await readWeight();
+    } catch (error) {
       setTesting(null);
-      if (bridgeStatus.running && bridgeStatus.scaleConnected) {
-        const randomWeight = (Math.random() * 5 + 0.1).toFixed(3);
-        toast.success('Leitura concluída', {
-          description: `Peso: ${randomWeight} kg`
+      toast.error('Falha na leitura', {
+        description: 'Erro ao ler balança. Verifique a configuração.'
+      });
+    }
+  };
+
+  const handleSavePrinterConfig = async () => {
+    setPrinterConfig(currentPrinterConfig);
+    
+    if (isConnected && currentPrinterConfig.enabled) {
+      try {
+        await configurePrinter(currentPrinterConfig);
+        toast.success('Configuração salva e aplicada', {
+          description: 'Impressora configurada com sucesso'
         });
-      } else {
-        toast.error('Falha na leitura', {
-          description: 'Certifique-se de que o Bridge está rodando e a balança está conectada'
+      } catch (error) {
+        toast.error('Erro ao configurar impressora', {
+          description: 'Configuração salva mas não foi possível conectar'
         });
       }
-    }, 1500);
+    } else {
+      toast.success('Configuração salva', {
+        description: 'Inicie o Bridge para aplicar as configurações'
+      });
+    }
   };
 
-  const handleSavePrinterConfig = () => {
-    setPrinterConfig(currentPrinterConfig);
-    toast.success('Configuração salva', { description: 'Configurações da impressora atualizadas' });
-  };
-
-  const handleSaveScaleConfig = () => {
+  const handleSaveScaleConfig = async () => {
     setScaleConfig(currentScaleConfig);
-    toast.success('Configuração salva', { description: 'Configurações da balança atualizadas' });
+    
+    if (isConnected && currentScaleConfig.enabled) {
+      try {
+        await configureScale(currentScaleConfig);
+        toast.success('Configuração salva e aplicada', {
+          description: 'Balança configurada com sucesso'
+        });
+      } catch (error) {
+        toast.error('Erro ao configurar balança', {
+          description: 'Configuração salva mas não foi possível conectar'
+        });
+      }
+    } else {
+      toast.success('Configuração salva', {
+        description: 'Inicie o Bridge para aplicar as configurações'
+      });
+    }
   };
 
   const updatePrinterConfig = (updates: Partial<PrinterConfig>) => {
@@ -187,22 +218,28 @@ export default function BridgeLocal() {
         </div>
         
         <div className="flex items-center gap-3">
-          <Badge variant={bridgeStatus.running ? 'default' : 'secondary'} className="text-sm px-3 py-1">
-            {bridgeStatus.running ? 'Rodando' : 'Parado'}
+          <Badge variant={isConnected ? 'default' : 'secondary'} className="text-sm px-3 py-1">
+            {isConnected ? 'Conectado' : 'Desconectado'}
           </Badge>
-          {bridgeStatus.running ? (
-            <Button onClick={handleStopBridge} variant="destructive" size="lg">
-              <Stop className="mr-2" weight="fill" />
-              Parar Bridge
-            </Button>
-          ) : (
-            <Button onClick={handleStartBridge} size="lg">
-              <Play className="mr-2" weight="fill" />
-              Iniciar Bridge
-            </Button>
-          )}
         </div>
       </div>
+
+      {!isConnected && (
+        <Card className="p-4 bg-destructive/10 border-destructive/50">
+          <div className="flex items-start gap-3">
+            <Warning size={24} className="text-destructive flex-shrink-0 mt-0.5" weight="fill" />
+            <div>
+              <div className="font-semibold text-destructive mb-1">
+                Bridge Local não detectado
+              </div>
+              <div className="text-sm text-destructive/80 leading-relaxed">
+                O serviço Bridge Local não está rodando. Baixe e instale o aplicativo desktop
+                no computador onde os dispositivos estão conectados.
+              </div>
+            </div>
+          </div>
+        </Card>
+      )}
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
         <Card className="p-6">
@@ -210,15 +247,15 @@ export default function BridgeLocal() {
             <div>
               <div className="text-sm text-muted-foreground mb-1">Status do Serviço</div>
               <div className="text-2xl font-bold font-mono">
-                {bridgeStatus.running ? 'ONLINE' : 'OFFLINE'}
+                {isConnected ? 'ONLINE' : 'OFFLINE'}
               </div>
             </div>
-            <div className={`p-3 rounded-lg ${bridgeStatus.running ? 'bg-secondary' : 'bg-muted'}`}>
-              <Plugs size={24} weight={bridgeStatus.running ? 'fill' : 'regular'} />
+            <div className={`p-3 rounded-lg ${isConnected ? 'bg-secondary' : 'bg-muted'}`}>
+              <Plugs size={24} weight={isConnected ? 'fill' : 'regular'} />
             </div>
           </div>
           <div className="text-xs text-muted-foreground">
-            Versão {bridgeStatus.version}
+            Versão {bridgeStatus.bridgeVersion || '1.0.0'}
           </div>
         </Card>
 
@@ -227,7 +264,7 @@ export default function BridgeLocal() {
             <div>
               <div className="text-sm text-muted-foreground mb-1">Impressora</div>
               <div className="text-2xl font-bold font-mono">
-                {bridgeStatus.printerConnected ? (
+                {isPrinterConnected ? (
                   <span className="text-secondary flex items-center gap-2">
                     <CheckCircle weight="fill" size={20} />
                     Conectada
@@ -240,8 +277,8 @@ export default function BridgeLocal() {
                 )}
               </div>
             </div>
-            <div className={`p-3 rounded-lg ${bridgeStatus.printerConnected ? 'bg-secondary/20' : 'bg-muted'}`}>
-              <Printer size={24} weight={bridgeStatus.printerConnected ? 'fill' : 'regular'} />
+            <div className={`p-3 rounded-lg ${isPrinterConnected ? 'bg-secondary/20' : 'bg-muted'}`}>
+              <Printer size={24} weight={isPrinterConnected ? 'fill' : 'regular'} />
             </div>
           </div>
           <div className="text-xs text-muted-foreground">
@@ -256,7 +293,7 @@ export default function BridgeLocal() {
             <div>
               <div className="text-sm text-muted-foreground mb-1">Balança</div>
               <div className="text-2xl font-bold font-mono">
-                {bridgeStatus.scaleConnected ? (
+                {isScaleConnected ? (
                   <span className="text-secondary flex items-center gap-2">
                     <CheckCircle weight="fill" size={20} />
                     Conectada
@@ -269,8 +306,8 @@ export default function BridgeLocal() {
                 )}
               </div>
             </div>
-            <div className={`p-3 rounded-lg ${bridgeStatus.scaleConnected ? 'bg-secondary/20' : 'bg-muted'}`}>
-              <Scales size={24} weight={bridgeStatus.scaleConnected ? 'fill' : 'regular'} />
+            <div className={`p-3 rounded-lg ${isScaleConnected ? 'bg-secondary/20' : 'bg-muted'}`}>
+              <Scales size={24} weight={isScaleConnected ? 'fill' : 'regular'} />
             </div>
           </div>
           <div className="text-xs text-muted-foreground">
@@ -278,6 +315,10 @@ export default function BridgeLocal() {
           </div>
         </Card>
       </div>
+
+      {isScaleConnected && (
+        <LiveWeightDisplay reading={lastWeightReading} isConnected={isConnected} />
+      )}
 
       <Card className="bg-accent/10 border-accent/50">
         <div className="p-4 flex items-start gap-3">

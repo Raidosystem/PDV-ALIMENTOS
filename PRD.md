@@ -97,11 +97,11 @@ This is a complete ERP/POS system with multiple interconnected modules: sales, i
 - **Success criteria**: Reports generate in under 5 seconds, data matches transaction logs exactly, charts clearly visualize trends
 
 ### Bridge Local & Device Auto-Discovery
-- **Functionality**: Desktop application and web interface for managing hardware devices (thermal printers and scales). Features automatic device discovery that scans network and serial/USB ports to detect connected devices. Displays discovered devices with connection details, manufacturer info, and online status. One-click device selection auto-configures connection settings
-- **Purpose**: Simplify hardware setup by eliminating manual port/IP configuration. Critical for non-technical users who need to connect scales and thermal printers. Bridge Local enables reliable hardware communication without browser limitations
-- **Trigger**: Bridge Local module from main menu, or "Descobrir Dispositivos" button from configuration tabs
-- **Progression**: Access Bridge Local module → View device status cards (service, printer, scale) → Click "Descobrir Dispositivos" → Discovery modal opens → Click "Iniciar Descoberta" → System scans: serial ports (COM1-4, /dev/ttyUSB0-1) → network IPs (192.168.1.x on common printer ports 9100, 9101, 515, 631) → USB devices → Progress bar shows scan status → Discovered devices appear grouped by type (Impressoras/Balanças) → Each device shows: name, connection type badge, address, manufacturer/model, online status → Click device card → Configuration auto-fills with device details → Save → Device ready to use
-- **Success criteria**: Network scan completes in under 10 seconds, finds printers on common ports (9100, 9101, 515, 631, 8000, 8080), detects serial devices with correct port names, identifies USB devices with vendor/product IDs, distinguishes printers from scales based on vendor IDs, displays device status with colored indicators (green=online, red=offline, gray=unknown), clicking device auto-populates all configuration fields, manual configuration remains available as fallback, settings persist between sessions
+- **Functionality**: Desktop application with real hardware communication via HTTP REST API and WebSocket connections. Web interface features automatic device discovery that scans network and serial/USB ports. Real-time status monitoring shows live connection state for bridge service, printer, and scale. WebSocket integration provides continuous weight readings with trend indicators. Configuration persistence across sessions. Actual ESC/POS printer commands and serial scale protocol support (Toledo, Filizola, Urano, Generic)
+- **Purpose**: Provide reliable, production-ready hardware integration without browser security limitations. Enable real-time weight readings for efficient checkout. Simplify setup through automatic device discovery. Support professional thermal printing with ESC/POS protocol
+- **Trigger**: Bridge Local module from main menu, automatic connection on app load, device discovery from configuration interface
+- **Progression**: Desktop Bridge service starts on system boot (localhost:9876) → Web app connects automatically via WebSocket → Status cards show real-time connection state → Configure devices: Click "Descobrir Dispositivos" → Discovery scans network (printer ports: 9100, 9101, 515, 631) + serial ports (COM1-4, /dev/ttyUSB*) + USB devices → Displays discovered devices with type badges, connection details, status indicators → Click device to auto-configure → Save triggers actual connection test → Printer: sends ESC/POS test commands → Scale: opens serial port, starts continuous weight reading → Live weight display shows real-time readings with stability indicator and trend arrows → POS weight dialog shows instant weight updates → Print requests send ESC/POS commands through bridge
+- **Success criteria**: Bridge connects within 2 seconds on app load, WebSocket reconnects automatically if disconnected, device discovery finds network printers in <10s, detects serial devices with correct COM ports, live weight readings update 2-10 times per second, weight stability detected correctly, ESC/POS printing works for 58mm and 80mm paper, scale protocols (Toledo/Filizola/Urano) parse correctly, connection status updates in real-time with colored indicators, configuration persists in KV storage, error messages provide actionable troubleshooting steps, desktop app runs as system service on Windows/Linux/macOS
 
 ## Edge Case Handling
 
@@ -119,6 +119,11 @@ This is a complete ERP/POS system with multiple interconnected modules: sales, i
 - **Multiple Devices on Same Port** - Disambiguates with device details (manufacturer/model); user selects correct one
 - **Device Discovery Permission Denied** - Gracefully falls back to manual configuration; explains browser security requirements for Serial/USB APIs
 - **Network Device Not Responding** - Times out after 500ms per device; shows as "unknown" status; allows test connection to verify
+- **Bridge Service Offline** - Shows warning banner with download link; queues print/scale requests; degrades to manual weight entry
+- **WebSocket Connection Lost** - Auto-reconnects every 5 seconds; shows reconnecting status; fallback to polling if WS unavailable
+- **Scale Reading Unstable** - Weight dialog requires stable reading before allowing add to cart; visual indicator shows stability status
+- **Printer Out of Paper** - ESC/POS error returned from bridge; shows toast with clear message; allows retry or queue for later
+- **Serial Port Access Denied** - Desktop bridge shows permission error with OS-specific instructions (Linux: dialout group, Windows: admin)
 
 ## Design Direction
 

@@ -48,11 +48,11 @@ This is a complete ERP/POS system with multiple interconnected modules: sales, i
 - **Success criteria**: Selecting wholesale customer automatically applies wholesale pricing, credit limit enforced at checkout, purchase history instantly accessible
 
 ### Inventory Control with FEFO
-- **Functionality**: Stock entries/exits with batch and expiration tracking, inventory adjustments with justification, minimum stock alerts, location tracking (freezer 1, freezer 2, display case), FEFO logic
-- **Purpose**: Maintain accurate inventory counts and ensure food safety by selling oldest products first
-- **Trigger**: Stock movements, receiving goods, inventory count
-- **Progression**: Receive goods → Enter quantity, batch number, expiration date → System records in FEFO queue → When selling, system suggests/auto-selects oldest batch → Low stock/expiration alerts display on dashboard
-- **Success criteria**: Stock always accurate, expiring items flagged 7+ days in advance, FEFO prevents newer stock from selling before older stock
+- **Functionality**: Complete inventory management with four main views: Overview (KPIs and critical alerts), Batches (FEFO-ordered batch list with status badges), Movements (complete audit trail of all stock changes), Alerts (expiration and low stock warnings). Features stock entries with batch/expiration tracking, inventory adjustments with mandatory justification, real-time stock calculations, location tracking (freezer 1, freezer 2, display case), automatic FEFO sorting (First Expired, First Out)
+- **Purpose**: Maintain accurate inventory counts and ensure food safety by selling oldest/nearest expiry products first, critical for fish markets, butcher shops, and any perishable goods business
+- **Trigger**: Stock movements (entry/exit/adjustment), receiving goods, inventory count, automatic daily alert generation
+- **Progression**: Receive goods → Click "Nova Entrada" → Select product → Enter batch number (auto-generated format: L240115-001) → Enter quantity → Enter expiration date (required if product controls expiration) → Enter location → Submit → System adds to batch list in FEFO order → Updates product stock → Creates movement record → Dashboard shows alerts for items expiring in ≤7 days (warning) or ≤3 days (critical)
+- **Success criteria**: Stock always accurate with full audit trail, batches automatically sorted by FEFO (earliest expiration first), expiring items flagged 7+ days in advance with severity levels (critical/warning), all movements logged with timestamp and operator, low stock alerts when quantity ≤ minimum, adjustment requires mandatory reason field, expired batches marked as "Vencido" in red
 
 ### Cash Register Management
 - **Functionality**: Cash drawer open/close with operator assignment, cash in/out (suprimentos/sangrias), payment method reconciliation, shift reports

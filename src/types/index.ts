@@ -137,3 +137,30 @@ export interface Supplier {
   phone?: string;
   active: boolean;
 }
+
+export type StockMovementType = 'entry' | 'exit' | 'adjustment' | 'sale' | 'return';
+
+export interface StockMovement {
+  id: string;
+  productId: string;
+  batchId?: string;
+  type: StockMovementType;
+  quantity: number;
+  previousStock: number;
+  newStock: number;
+  reason?: string;
+  reference?: string;
+  operatorId: string;
+  createdAt: Date;
+}
+
+export interface InventoryAlert {
+  id: string;
+  type: 'expiration' | 'expired' | 'low_stock' | 'out_of_stock';
+  productId: string;
+  batchId?: string;
+  severity: 'critical' | 'warning' | 'info';
+  message: string;
+  createdAt: Date;
+  dismissedAt?: Date;
+}

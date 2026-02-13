@@ -6,13 +6,15 @@ import {
   Receipt, 
   Warning, 
   Package,
-  ShoppingCart 
+  ShoppingCart,
+  Clock
 } from '@phosphor-icons/react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import type { Module } from '@/App';
-import type { DashboardMetrics, Sale, Product } from '@/types';
+import type { DashboardMetrics, Sale, Product, ProductBatch } from '@/types';
+import { generateInventoryAlerts } from '@/lib/inventory';
 
 interface DashboardProps {
   onNavigate: (module: Module) => void;
@@ -21,6 +23,7 @@ interface DashboardProps {
 export default function Dashboard({ onNavigate }: DashboardProps) {
   const [sales] = useKV<Sale[]>('sales', []);
   const [products] = useKV<Product[]>('products', []);
+  const [batches] = useKV<ProductBatch[]>('product-batches', []);
   const [metrics, setMetrics] = useState<DashboardMetrics>({
     todaySales: 0,
     todayRevenue: 0,
@@ -52,17 +55,22 @@ export default function Dashboard({ onNavigate }: DashboardProps) {
     }, 0);
 
     const lowStock = products.filter(p => p.stock <= p.minStock && p.active).length;
+    
+    const alerts = generateInventoryAlerts(batches || [], products || []);
+    const expiringCount = alerts.filter(a => 
+      a.type === 'expiration' || a.type === 'expired'
+    ).length;
 
     setMetrics({
       todaySales: todaySales.length,
       todayRevenue: revenue,
       todayProfit: profit,
       averageTicket: todaySales.length > 0 ? revenue / todaySales.length : 0,
-      expiringProducts: 0,
+      expiringProducts: expiringCount,
       lowStockProducts: lowStock,
       pendingReceivables: 0,
     });
-  }, [sales, products]);
+  }, [sales, products, batches]);
 
   const formatCurrency = (value: number) => {
     return new Intl.NumberFormat('pt-BR', {
@@ -149,6 +157,22 @@ export default function Dashboard({ onNavigate }: DashboardProps) {
           </CardContent>
         </Card>
       </div>
+
+      {metrics.expiringProducts > 0 && (
+        <Alert className="border-destructive/50 bg-destructive/10">
+          <Clock className="h-4 w-4 text-destructive" />
+          <AlertDescription className="text-destructive-foreground">
+            Você tem {metrics.expiringProducts} lote(s) próximo(s) do vencimento. 
+            <Button 
+              variant="link" 
+              className="text-destructive hover:text-destructive/80 p-0 ml-1"
+              onClick={() => onNavigate('inventory')}
+            >
+              Ver alertas
+            </Button>
+          </AlertDescription>
+        </Alert>
+      )}
 
       {metrics.lowStockProducts > 0 && (
         <Alert className="border-accent/50 bg-accent/10">

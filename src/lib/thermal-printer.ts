@@ -111,9 +111,238 @@ export class ThermalPrinterService {
     }
   }
 
-  async printWeightLabel(label: WeightLabel): Promise<void> {
-    const command = this.buildWeightLabelCommand(label);
+  async printWeightLabel(label: WeightLabel, template?: any): Promise<void> {
+    const command = template 
+      ? this.buildWeightLabelFromTemplate(label, template)
+      : this.buildWeightLabelCommand(label);
     await this.sendToPrinter(command);
+  }
+
+  private buildWeightLabelFromTemplate(label: WeightLabel, template: any): string {
+    const now = new Date();
+    const dateStr = now.toLocaleDateString('pt-BR');
+    const timeStr = now.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+
+    const parts: string[] = [this.cmd.INIT];
+
+    if (template.includeBorder) {
+      parts.push(this.cmd.LINE('=', 32), this.LF);
+    }
+
+    if (template.headerText) {
+      parts.push(
+        this.cmd.ALIGN_CENTER,
+        this.cmd.BOLD_ON,
+        template.headerText,
+        this.LF,
+        this.cmd.BOLD_OFF,
+        this.cmd.LINE('-', 32),
+        this.LF
+      );
+    }
+
+    parts.push(this.cmd.ALIGN_CENTER);
+
+    if (template.fields.includes('companyName') && template.customText) {
+      parts.push(
+        this.cmd.BOLD_ON,
+        this.cmd.DOUBLE_HEIGHT_ON,
+        template.customText.split('\n')[0] || 'Empresa',
+        this.LF,
+        this.cmd.SIZE_NORMAL,
+        this.cmd.BOLD_OFF,
+        this.LF
+      );
+    }
+
+    if (template.fields.includes('productName')) {
+      const fontSize = template.fontSize === 'large' ? this.cmd.DOUBLE_HEIGHT_ON : 
+                      template.fontSize === 'small' ? this.cmd.FONT_B : '';
+      parts.push(
+        this.cmd.BOLD_ON,
+        fontSize,
+        label.productName.substring(0, 32),
+        this.LF,
+        this.cmd.SIZE_NORMAL,
+        this.cmd.BOLD_OFF,
+        this.LF
+      );
+    }
+
+    parts.push(this.cmd.ALIGN_LEFT);
+
+    if (template.fields.includes('sku') && label.sku) {
+      parts.push(
+        this.cmd.FONT_B,
+        `SKU: ${label.sku}`,
+        this.LF,
+        this.cmd.FONT_A
+      );
+    }
+
+    if (template.layout !== 'compact') {
+      parts.push(this.cmd.LINE('-', 32), this.LF);
+    }
+
+    if (template.fields.includes('weight')) {
+      const bold = template.layout === 'detailed' ? this.cmd.BOLD_ON : '';
+      parts.push(
+        bold,
+        `Peso:      ${label.weight.toFixed(3)} ${label.unit}`,
+        this.LF,
+        this.cmd.BOLD_OFF
+      );
+    }
+
+    if (template.fields.includes('pricePerKg')) {
+      parts.push(
+        `Preco/KG:  R$ ${label.pricePerKg.toFixed(2)}`,
+        this.LF
+      );
+    }
+
+    if (template.fields.includes('total')) {
+      parts.push(
+        this.LF,
+        this.cmd.BOLD_ON,
+        this.cmd.DOUBLE_SIZE_ON,
+        `TOTAL: R$ ${label.total.toFixed(2)}`,
+        this.LF,
+        this.cmd.SIZE_NORMAL,
+        this.cmd.BOLD_OFF
+      );
+    }
+
+    if (template.layout !== 'compact') {
+      parts.push(this.cmd.LINE('-', 32), this.LF);
+    }
+
+    if (template.fields.includes('batchNumber') && label.batchNumber) {
+      parts.push(
+        `Lote: ${label.batchNumber}`,
+        this.LF
+      );
+    }
+
+    if (template.fields.includes('expirationDate') && label.expirationDate) {
+      const expStr = label.expirationDate.toLocaleDateString('pt-BR');
+      parts.push(
+        this.cmd.BOLD_ON,
+        `Validade: ${expStr}`,
+        this.LF,
+        this.cmd.BOLD_OFF
+      );
+    }
+
+    if (template.fields.includes('receivedDate')) {
+      parts.push(
+        this.cmd.FONT_B,
+        `Recebido: ${dateStr}`,
+        this.LF,
+        this.cmd.FONT_A
+      );
+    }
+
+    if (template.fields.includes('location') && label.location) {
+      parts.push(
+        this.cmd.FONT_B,
+        `Local: ${label.location}`,
+        this.LF,
+        this.cmd.FONT_A
+      );
+    }
+
+    if (template.fields.includes('origin') && template.customText) {
+      const lines = template.customText.split('\n');
+      if (lines.length > 1) {
+        parts.push(
+          this.cmd.FONT_B,
+          `Origem: ${lines[1]}`,
+          this.LF,
+          this.cmd.FONT_A
+        );
+      }
+    }
+
+    if (template.fields.includes('instructions') && template.footerText) {
+      parts.push(
+        this.LF,
+        this.cmd.FONT_B,
+        template.footerText,
+        this.LF,
+        this.cmd.FONT_A
+      );
+    }
+
+    if (template.barcodeType === 'ean13' && template.fields.includes('barcode') && label.barcode) {
+      if (label.barcode.length === 12) {
+        const ean13 = label.barcode + this.calculateEAN13CheckDigit(label.barcode);
+        parts.push(
+          this.LF,
+          this.cmd.ALIGN_CENTER,
+          this.cmd.BARCODE_HEIGHT(60),
+          this.cmd.BARCODE_WIDTH(2),
+          this.cmd.BARCODE_TEXT_BELOW,
+          this.cmd.BARCODE_EAN13(ean13),
+          this.LF
+        );
+      }
+    }
+
+    if (template.barcodeType === 'qrcode' && template.fields.includes('qrcode')) {
+      const qrData = JSON.stringify({
+        product: label.productName,
+        weight: label.weight,
+        price: label.pricePerKg,
+        total: label.total,
+        sku: label.sku,
+        batch: label.batchNumber,
+        exp: label.expirationDate?.toISOString(),
+      });
+      parts.push(
+        this.LF,
+        this.cmd.ALIGN_CENTER,
+        this.cmd.QR_MODEL,
+        this.cmd.QR_SIZE(6),
+        this.cmd.QR_ERROR_CORRECTION,
+        this.cmd.QR_STORE(qrData),
+        this.cmd.QR_PRINT,
+        this.LF
+      );
+    }
+
+    if (template.includeDateTime) {
+      parts.push(
+        this.LF,
+        this.cmd.FONT_B,
+        this.cmd.ALIGN_CENTER,
+        `${dateStr} ${timeStr}`,
+        this.LF,
+        this.cmd.FONT_A
+      );
+    }
+
+    if (template.footerText && !template.fields.includes('instructions')) {
+      parts.push(
+        this.LF,
+        this.cmd.ALIGN_CENTER,
+        this.cmd.FONT_B,
+        template.footerText,
+        this.LF,
+        this.cmd.FONT_A
+      );
+    }
+
+    if (template.includeBorder) {
+      parts.push(this.cmd.LINE('=', 32), this.LF);
+    }
+
+    parts.push(
+      this.cmd.FEED(3),
+      this.cmd.CUT
+    );
+
+    return this.buildCommand(...parts);
   }
 
   private buildWeightLabelCommand(label: WeightLabel): string {

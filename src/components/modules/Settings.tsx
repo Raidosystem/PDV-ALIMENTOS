@@ -1,8 +1,9 @@
-import { Gear, Printer, Scales, Barcode } from '@phosphor-icons/react';
+import { Gear, Printer, Scales, Barcode, Tag } from '@phosphor-icons/react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import PrinterSettings from './settings/PrinterSettings';
 import ScaleSettings from './settings/ScaleSettings';
+import LabelTemplates from './settings/LabelTemplates';
 
 export default function SettingsModule() {
   return (
@@ -15,7 +16,7 @@ export default function SettingsModule() {
       </div>
 
       <Tabs defaultValue="printer" className="space-y-6">
-        <TabsList className="grid grid-cols-4 w-full max-w-2xl">
+        <TabsList className="grid grid-cols-5 w-full max-w-3xl">
           <TabsTrigger value="printer" className="flex items-center gap-2">
             <Printer size={18} />
             Impressora
@@ -23,6 +24,10 @@ export default function SettingsModule() {
           <TabsTrigger value="scale" className="flex items-center gap-2">
             <Scales size={18} />
             Balança
+          </TabsTrigger>
+          <TabsTrigger value="labels" className="flex items-center gap-2">
+            <Tag size={18} />
+            Etiquetas
           </TabsTrigger>
           <TabsTrigger value="barcode" className="flex items-center gap-2">
             <Barcode size={18} />
@@ -44,6 +49,14 @@ export default function SettingsModule() {
 
         <TabsContent value="scale">
           <ScaleSettings />
+        </TabsContent>
+
+        <TabsContent value="labels">
+          <Card className="bg-card border-border">
+            <CardContent className="pt-6">
+              <LabelTemplates />
+            </CardContent>
+          </Card>
         </TabsContent>
 
         <TabsContent value="barcode">

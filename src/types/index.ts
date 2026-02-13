@@ -164,3 +164,42 @@ export interface InventoryAlert {
   createdAt: Date;
   dismissedAt?: Date;
 }
+
+export type LabelField = 
+  | 'productName'
+  | 'weight'
+  | 'pricePerKg'
+  | 'total'
+  | 'barcode'
+  | 'qrcode'
+  | 'batchNumber'
+  | 'expirationDate'
+  | 'receivedDate'
+  | 'location'
+  | 'sku'
+  | 'category'
+  | 'companyName'
+  | 'companyLogo'
+  | 'nutritionalInfo'
+  | 'origin'
+  | 'instructions';
+
+export interface LabelTemplate {
+  id: string;
+  name: string;
+  description?: string;
+  productType?: string;
+  paperWidth: 58 | 80;
+  fields: LabelField[];
+  customText?: string;
+  fontSize: 'small' | 'medium' | 'large';
+  includeBorder: boolean;
+  includeDateTime: boolean;
+  barcodeType: 'ean13' | 'qrcode' | 'none';
+  layout: 'compact' | 'standard' | 'detailed';
+  headerText?: string;
+  footerText?: string;
+  isDefault: boolean;
+  createdAt: Date;
+  updatedAt: Date;
+}

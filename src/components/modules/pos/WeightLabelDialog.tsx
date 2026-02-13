@@ -1,10 +1,11 @@
 import { useState, useRef, useEffect } from 'react';
 import { useKV } from '@github/spark/hooks';
-import { Scales, Printer, X, ArrowsClockwise, CheckCircle, PlugsConnected, NumberZero, Lightning } from '@phosphor-icons/react';
+import { Scales, Printer, X, ArrowsClockwise, CheckCircle, PlugsConnected, NumberZero, Lightning, Tag } from '@phosphor-icons/react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import {
   Dialog,
   DialogContent,
@@ -15,7 +16,7 @@ import {
 import { Separator } from '@/components/ui/separator';
 import { Badge } from '@/components/ui/badge';
 import { toast } from 'sonner';
-import type { Product } from '@/types';
+import type { Product, LabelTemplate } from '@/types';
 import { thermalPrinter, type WeightLabel } from '@/lib/thermal-printer';
 import { useBridgeService } from '@/hooks/use-bridge-service';
 
@@ -41,6 +42,8 @@ export default function WeightLabelDialog({
   const [autoPrintEnabled, setAutoPrintEnabled] = useKV<boolean>('scale-auto-print-enabled', false);
   const [hasAutoTared, setHasAutoTared] = useState(false);
   const [lastPrintedWeight, setLastPrintedWeight] = useState<number | null>(null);
+  const [labelTemplates] = useKV<LabelTemplate[]>('label-templates', []);
+  const [selectedTemplateId, setSelectedTemplateId] = useKV<string | null>('selected-label-template', null);
   const inputRef = useRef<HTMLInputElement>(null);
   
   const { status, lastWeightReading, readWeight, isScaleConnected, tareScale } = useBridgeService();
@@ -107,7 +110,8 @@ export default function WeightLabelDialog({
         location: product.location,
       };
 
-      await thermalPrinter.printWeightLabel(labelData);
+      const selectedTemplate = getSelectedTemplate();
+      await thermalPrinter.printWeightLabel(labelData, selectedTemplate);
       setLastPrintedWeight(weightValue);
       toast.success(`Etiqueta impressa: ${weightValue.toFixed(3)} ${product.unit}`);
     } catch (error: any) {
@@ -116,6 +120,11 @@ export default function WeightLabelDialog({
     } finally {
       setIsPrinting(false);
     }
+  };
+
+  const getSelectedTemplate = () => {
+    if (!selectedTemplateId || !labelTemplates) return undefined;
+    return labelTemplates.find(t => t.id === selectedTemplateId);
   };
 
   const handleReadScale = async () => {
@@ -204,7 +213,8 @@ export default function WeightLabelDialog({
         location: product.location,
       };
 
-      await thermalPrinter.printWeightLabel(labelData);
+      const selectedTemplate = getSelectedTemplate();
+      await thermalPrinter.printWeightLabel(labelData, selectedTemplate);
       toast.success('Etiqueta impressa com sucesso!');
     } catch (error: any) {
       toast.error('Erro ao imprimir: ' + error.message);
@@ -386,6 +396,32 @@ export default function WeightLabelDialog({
                     R$ {calculateTotal().toFixed(2)}
                   </span>
                 </div>
+              </div>
+            )}
+
+            {labelTemplates && labelTemplates.length > 0 && (
+              <div className="space-y-2">
+                <Label htmlFor="label-template" className="flex items-center gap-2">
+                  <Tag size={14} />
+                  Modelo de Etiqueta
+                </Label>
+                <Select
+                  value={selectedTemplateId || 'default'}
+                  onValueChange={(value) => setSelectedTemplateId(value === 'default' ? null : value)}
+                >
+                  <SelectTrigger id="label-template">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="default">Padrão do Sistema</SelectItem>
+                    {labelTemplates.map((template) => (
+                      <SelectItem key={template.id} value={template.id}>
+                        {template.name}
+                        {template.productType && ` (${template.productType})`}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
               </div>
             )}
 

@@ -1,6 +1,6 @@
 import { useState, useRef, useEffect } from 'react';
 import { useKV } from '@github/spark/hooks';
-import { Scales, Printer, X, ArrowsClockwise, CheckCircle, PlugsConnected, NumberZero } from '@phosphor-icons/react';
+import { Scales, Printer, X, ArrowsClockwise, CheckCircle, PlugsConnected, NumberZero, Lightning } from '@phosphor-icons/react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -38,7 +38,9 @@ export default function WeightLabelDialog({
   const [isLiveMode, setIsLiveMode] = useState(false);
   const [isTaring, setIsTaring] = useState(false);
   const [autoTareEnabled, setAutoTareEnabled] = useKV<boolean>('scale-auto-tare-enabled', false);
+  const [autoPrintEnabled, setAutoPrintEnabled] = useKV<boolean>('scale-auto-print-enabled', false);
   const [hasAutoTared, setHasAutoTared] = useState(false);
+  const [lastPrintedWeight, setLastPrintedWeight] = useState<number | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   
   const { status, lastWeightReading, readWeight, isScaleConnected, tareScale } = useBridgeService();
@@ -47,15 +49,30 @@ export default function WeightLabelDialog({
     if (isLiveMode && lastWeightReading && open) {
       if (lastWeightReading.stable) {
         setWeight(lastWeightReading.weight.toFixed(3));
+        
+        if (autoPrintEnabled && product) {
+          const currentWeight = lastWeightReading.weight;
+          const MIN_WEIGHT = 0.01;
+          const WEIGHT_TOLERANCE = 0.005;
+          
+          const shouldPrint = currentWeight >= MIN_WEIGHT &&
+            (lastPrintedWeight === null || 
+             Math.abs(currentWeight - lastPrintedWeight) > WEIGHT_TOLERANCE);
+          
+          if (shouldPrint) {
+            handleAutoPrint(currentWeight);
+          }
+        }
       }
     }
-  }, [lastWeightReading, isLiveMode, open]);
+  }, [lastWeightReading, isLiveMode, open, autoPrintEnabled, product, lastPrintedWeight]);
 
   useEffect(() => {
     if (!open) {
       setIsLiveMode(false);
       setWeight('');
       setHasAutoTared(false);
+      setLastPrintedWeight(null);
     } else if (open && autoTareEnabled && isScaleConnected && !hasAutoTared) {
       handleAutoTare();
     }
@@ -71,6 +88,33 @@ export default function WeightLabelDialog({
       toast.error('Erro ao tarar balança: ' + error.message);
     } finally {
       setIsTaring(false);
+    }
+  };
+
+  const handleAutoPrint = async (weightValue: number) => {
+    if (!product || isPrinting) return;
+
+    setIsPrinting(true);
+    try {
+      const labelData: WeightLabel = {
+        productName: product.name,
+        weight: weightValue,
+        pricePerKg: product.retailPrice,
+        total: weightValue * product.retailPrice,
+        unit: product.unit,
+        sku: product.sku,
+        barcode: product.barcode,
+        location: product.location,
+      };
+
+      await thermalPrinter.printWeightLabel(labelData);
+      setLastPrintedWeight(weightValue);
+      toast.success(`Etiqueta impressa: ${weightValue.toFixed(3)} ${product.unit}`);
+    } catch (error: any) {
+      toast.error('Erro ao imprimir: ' + error.message);
+      console.error('Auto-print error:', error);
+    } finally {
+      setIsPrinting(false);
     }
   };
 
@@ -240,6 +284,20 @@ export default function WeightLabelDialog({
                   />
                 </div>
 
+                <div className="flex items-center justify-between p-3 bg-primary/20 rounded-lg border border-primary/40">
+                  <div className="flex flex-col gap-1">
+                    <div className="flex items-center gap-2">
+                      <Lightning size={16} className="text-primary" weight="fill" />
+                      <span className="text-sm font-medium">Imprimir automaticamente</span>
+                    </div>
+                    <span className="text-xs text-muted-foreground">Imprime etiqueta ao detectar peso estável</span>
+                  </div>
+                  <Switch
+                    checked={autoPrintEnabled}
+                    onCheckedChange={setAutoPrintEnabled}
+                  />
+                </div>
+
                 <div className="flex items-center justify-between p-3 bg-secondary/20 rounded-lg border border-secondary/40">
                   <div className="flex items-center gap-2">
                     <div className={`w-2 h-2 rounded-full ${isLiveMode ? 'bg-secondary animate-pulse' : 'bg-muted-foreground/40'}`} />
@@ -328,6 +386,18 @@ export default function WeightLabelDialog({
                     R$ {calculateTotal().toFixed(2)}
                   </span>
                 </div>
+              </div>
+            )}
+
+            {autoPrintEnabled && isLiveMode && (
+              <div className="flex items-center gap-2 p-3 bg-primary/10 rounded-lg border border-primary/30">
+                <Lightning size={16} className="text-primary" weight="fill" />
+                <span className="text-sm font-medium text-primary">
+                  {isPrinting ? 'Imprimindo etiqueta...' : 'Aguardando peso estável para impressão'}
+                </span>
+                {isPrinting && (
+                  <ArrowsClockwise className="animate-spin text-primary ml-auto" size={16} />
+                )}
               </div>
             )}
           </div>

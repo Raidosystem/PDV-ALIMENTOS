@@ -18,6 +18,8 @@ import { Badge } from '@/components/ui/badge';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { toast } from 'sonner';
 import type { Product, CartItem, Sale, Payment, PaymentMethod } from '@/types';
+import WeightLabelDialog from './pos/WeightLabelDialog';
+import { thermalPrinter } from '@/lib/thermal-printer';
 
 export default function POS() {
   const [products] = useKV<Product[]>('products', []);
@@ -25,9 +27,9 @@ export default function POS() {
   const [cart, setCart] = useState<CartItem[]>([]);
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
-  const [weight, setWeight] = useState('');
   const [discount, setDiscount] = useState(0);
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('cash');
+  const [isPrintingReceipt, setIsPrintingReceipt] = useState(false);
 
   const filteredProducts = (products || []).filter(p => 
     p.active && (
@@ -71,9 +73,14 @@ export default function POS() {
     }
 
     setSearchQuery('');
-    setSelectedProduct(null);
-    setWeight('');
     toast.success('Produto adicionado');
+  };
+
+  const handleWeightConfirm = (weight: number) => {
+    if (selectedProduct) {
+      addToCart(selectedProduct, 1, weight);
+      setSelectedProduct(null);
+    }
   };
 
   const removeFromCart = (itemId: string) => {
@@ -144,31 +151,73 @@ export default function POS() {
     }).format(value);
   };
 
-  const simulateScaleReading = () => {
-    const randomWeight = (Math.random() * 2 + 0.1).toFixed(3);
-    setWeight(randomWeight);
-    toast.success(`Peso lido: ${randomWeight} kg`);
+  const handlePrintReceipt = async (sale: Sale) => {
+    setIsPrintingReceipt(true);
+    try {
+      await thermalPrinter.printReceipt(sale);
+      toast.success('Comprovante impresso com sucesso!');
+    } catch (error: any) {
+      toast.error('Erro ao imprimir: ' + error.message);
+      console.error('Print error:', error);
+    } finally {
+      setIsPrintingReceipt(false);
+    }
   };
 
-  const addWeightedProduct = () => {
-    if (!selectedProduct || !weight) return;
-    
-    const weightNum = parseFloat(weight);
-    if (isNaN(weightNum) || weightNum <= 0) {
-      toast.error('Peso inválido');
+  const completeSaleAndPrint = async () => {
+    if (cart.length === 0) {
+      toast.error('Carrinho vazio');
       return;
     }
 
-    addToCart(selectedProduct, 1, weightNum);
+    const total = calculateTotal();
+    const saleNumber = `V${Date.now().toString().slice(-8)}`;
+
+    const payment: Payment = {
+      method: paymentMethod,
+      amount: total,
+    };
+
+    const newSale: Sale = {
+      id: `sale-${Date.now()}`,
+      saleNumber,
+      items: cart,
+      subtotal: cart.reduce((sum, item) => sum + item.subtotal, 0),
+      discount,
+      total,
+      payments: [payment],
+      operatorId: 'operator-1',
+      registerId: 'register-1',
+      status: 'completed',
+      createdAt: new Date(),
+    };
+
+    setSales((currentSales) => [...(currentSales || []), newSale]);
+    
+    await handlePrintReceipt(newSale);
+    
+    setCart([]);
+    setDiscount(0);
+    setSearchQuery('');
+    
+    toast.success(`Venda ${saleNumber} finalizada!`);
   };
 
   return (
-    <div className="h-full flex gap-6">
-      <div className="flex-1 space-y-4">
-        <div>
-          <h1 className="text-3xl font-bold tracking-tight">PDV - Ponto de Venda</h1>
-          <p className="text-muted-foreground mt-1">
-            Nova venda
+    <>
+      <WeightLabelDialog
+        open={!!selectedProduct}
+        onOpenChange={(open) => !open && setSelectedProduct(null)}
+        product={selectedProduct}
+        onConfirm={handleWeightConfirm}
+      />
+      
+      <div className="h-full flex gap-6">
+        <div className="flex-1 space-y-4">
+          <div>
+            <h1 className="text-3xl font-bold tracking-tight">PDV - Ponto de Venda</h1>
+            <p className="text-muted-foreground mt-1">
+              Nova venda
           </p>
         </div>
 
@@ -217,83 +266,6 @@ export default function POS() {
                   ))}
                 </div>
               )}
-            </CardContent>
-          </Card>
-        )}
-
-        {selectedProduct && (
-          <Card className="bg-primary/10 border-primary">
-            <CardHeader>
-              <CardTitle className="flex items-center justify-between">
-                <span className="flex items-center gap-2">
-                  <Scales size={24} />
-                  Produto por Peso - {selectedProduct.name}
-                </span>
-                <Button 
-                  variant="ghost" 
-                  size="icon"
-                  onClick={() => {
-                    setSelectedProduct(null);
-                    setWeight('');
-                  }}
-                >
-                  <X size={20} />
-                </Button>
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <div className="flex gap-3">
-                <div className="flex-1">
-                  <Input
-                    type="number"
-                    step="0.001"
-                    placeholder="Peso (kg)"
-                    value={weight}
-                    onChange={(e) => setWeight(e.target.value)}
-                    className="font-mono text-lg"
-                  />
-                </div>
-                <Button
-                  onClick={simulateScaleReading}
-                  variant="outline"
-                  className="gap-2"
-                >
-                  <Scales size={20} />
-                  Ler Balança
-                </Button>
-              </div>
-              
-              {weight && (
-                <div className="bg-background/50 p-4 rounded-lg">
-                  <div className="grid grid-cols-3 gap-4 text-center">
-                    <div>
-                      <div className="text-sm text-muted-foreground">Peso</div>
-                      <div className="font-mono text-xl font-bold">{weight} kg</div>
-                    </div>
-                    <div>
-                      <div className="text-sm text-muted-foreground">Preço/kg</div>
-                      <div className="font-mono text-xl font-bold">
-                        {formatCurrency(selectedProduct.retailPrice)}
-                      </div>
-                    </div>
-                    <div>
-                      <div className="text-sm text-muted-foreground">Total</div>
-                      <div className="font-mono text-xl font-bold text-primary">
-                        {formatCurrency(parseFloat(weight) * selectedProduct.retailPrice)}
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              )}
-
-              <Button
-                onClick={addWeightedProduct}
-                className="w-full bg-primary hover:bg-primary/90"
-                disabled={!weight}
-              >
-                <Check className="mr-2" size={20} />
-                Adicionar ao Carrinho
-              </Button>
             </CardContent>
           </Card>
         )}
@@ -425,16 +397,17 @@ export default function POS() {
               Cancelar
             </Button>
             <Button
-              onClick={completeSale}
-              disabled={cart.length === 0}
+              onClick={completeSaleAndPrint}
+              disabled={cart.length === 0 || isPrintingReceipt}
               className="bg-secondary hover:bg-secondary/90 text-secondary-foreground"
             >
-              <Check className="mr-2" size={18} />
-              Finalizar
+              <Printer className="mr-2" size={18} />
+              {isPrintingReceipt ? 'Imprimindo...' : 'Finalizar e Imprimir'}
             </Button>
           </div>
         </div>
       </Card>
     </div>
+    </>
   );
 }

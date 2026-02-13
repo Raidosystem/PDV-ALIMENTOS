@@ -5,7 +5,8 @@ import {
   MagnifyingGlass, 
   QrCode,
   CheckSquare,
-  Square
+  Square,
+  Lightning
 } from '@phosphor-icons/react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -27,9 +28,11 @@ import {
 } from '@/components/ui/table';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Checkbox } from '@/components/ui/checkbox';
+import { toast } from 'sonner';
 import type { Product, ProductBatch } from '@/types';
 import { formatDate, getExpirationStatus } from '@/lib/inventory';
 import PrintableBatchLabels from './PrintableBatchLabels';
+import { thermalPrinter, type BatchLabel } from '@/lib/thermal-printer';
 
 interface BatchLabelDialogProps {
   open: boolean;
@@ -92,6 +95,57 @@ export default function BatchLabelDialog({ open, onOpenChange }: BatchLabelDialo
     }, 500);
   };
 
+  const handleThermalPrint = async () => {
+    if (selectedBatches.size === 0) {
+      toast.error('Selecione ao menos um lote');
+      return;
+    }
+
+    setIsPrinting(true);
+    try {
+      const batchesToPrint = selectedBatchesData;
+      
+      for (const batch of batchesToPrint) {
+        const product = products?.find((p) => p.id === batch.productId);
+        
+        if (!product) continue;
+
+        const qrData = JSON.stringify({
+          batch: batch.batchNumber,
+          product: product.name,
+          sku: product.sku,
+          exp: batch.expirationDate ? formatDate(batch.expirationDate) : null,
+          qty: batch.quantity,
+          unit: product.unit,
+          received: formatDate(batch.receivedDate),
+        });
+
+        const labelData: BatchLabel = {
+          batchNumber: batch.batchNumber,
+          productName: product.name,
+          sku: product.sku,
+          quantity: batch.quantity,
+          unit: product.unit,
+          receivedDate: batch.receivedDate,
+          expirationDate: batch.expirationDate,
+          location: batch.location,
+          qrData,
+        };
+
+        await thermalPrinter.printBatchLabel(labelData);
+        
+        await new Promise(resolve => setTimeout(resolve, 500));
+      }
+
+      toast.success(`${batchesToPrint.length} etiquetas enviadas para impressão térmica!`);
+    } catch (error: any) {
+      toast.error('Erro ao imprimir: ' + error.message);
+      console.error('Thermal print error:', error);
+    } finally {
+      setIsPrinting(false);
+    }
+  };
+
   const selectedBatchesData = useMemo(() => {
     return filteredBatches.filter(b => selectedBatches.has(b.id));
   }, [filteredBatches, selectedBatches]);
@@ -150,14 +204,24 @@ export default function BatchLabelDialog({ open, onOpenChange }: BatchLabelDialo
                 <span className="text-sm font-medium">
                   {selectedBatches.size} {selectedBatches.size === 1 ? 'lote selecionado' : 'lotes selecionados'}
                 </span>
-                <Button
-                  onClick={handlePrint}
-                  disabled={isPrinting}
-                  className="bg-primary hover:bg-primary/90"
-                >
-                  <Printer className="mr-2" size={18} />
-                  {isPrinting ? 'Preparando...' : 'Imprimir Etiquetas'}
-                </Button>
+                <div className="flex gap-2">
+                  <Button
+                    onClick={handleThermalPrint}
+                    disabled={isPrinting}
+                    className="bg-primary hover:bg-primary/90"
+                  >
+                    <Lightning className="mr-2" size={18} weight="fill" />
+                    {isPrinting ? 'Imprimindo...' : 'Impressora Térmica'}
+                  </Button>
+                  <Button
+                    onClick={handlePrint}
+                    disabled={isPrinting}
+                    variant="outline"
+                  >
+                    <Printer className="mr-2" size={18} />
+                    Impressora Normal
+                  </Button>
+                </div>
               </div>
             )}
 

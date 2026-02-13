@@ -34,11 +34,11 @@ This is a complete ERP/POS system with multiple interconnected modules: sales, i
 - **Success criteria**: Weight dialog provides clear interface with instant calculation preview, thermal labels print in under 2 seconds with proper formatting, ESC/POS commands support 58mm and 80mm paper widths, labels include all required fields (product, weight, prices, dates), barcode generation works for EAN-13 codes
 
 ### Thermal Printer Integration
-- **Functionality**: Complete thermal printer (ESC/POS) integration supporting multiple connection methods (Web Serial API, WebUSB, Network/IP, Bridge Local). Features weight labels for POS, batch labels with QR codes for inventory, and sale receipts. Includes configuration interface for printer setup, connection testing, and paper width selection (58mm/80mm)
-- **Purpose**: Enable professional, fast printing directly from the web application without browser print dialogs. Critical for point-of-sale efficiency and professional label output
-- **Trigger**: Settings → Impressora tab for configuration; automatic printing from POS (weight labels, receipts) and Inventory (batch labels)
-- **Progression**: Configure printer: Settings → Impressora → Select connection type (Network recommended for Bridge Local, or Serial/USB for direct) → Enter IP/port for network or select device for serial/USB → Choose paper width → Save → Test print → Use throughout system: POS weight labels print from weight dialog, sale receipts print on checkout, inventory batch labels print from batch selection dialog with thermal option
-- **Success criteria**: Printer configuration saves and persists, test print succeeds with formatted output, weight labels print with proper alignment for 80mm paper (product name centered/bold/large, weight and calculations in tabular format, dates and batch info included), batch labels print with QR codes (using ESC/POS QR command), receipts print with itemized sale details and totals, network printing works with Bridge Local on localhost:9100, serial/USB printing requests browser permissions appropriately, error messages are clear and actionable
+- **Functionality**: Complete thermal printer (ESC/POS) integration supporting multiple connection methods (Web Serial API, WebUSB, Network/IP, Bridge Local). Features weight labels for POS, batch labels with QR codes for inventory, and sale receipts. Includes configuration interface for printer setup, connection testing, paper width selection (58mm/80mm), and automatic device discovery for printers and scales
+- **Purpose**: Enable professional, fast printing directly from the web application without browser print dialogs. Critical for point-of-sale efficiency and professional label output. Auto-discovery eliminates manual device configuration complexity
+- **Trigger**: Settings → Impressora tab for configuration; automatic printing from POS (weight labels, receipts) and Inventory (batch labels); "Descobrir Dispositivos" button for auto-detection
+- **Progression**: Configure printer: Settings → Impressora → Click "Descobrir Dispositivos" → System scans network (common printer ports: 9100, 9101, etc.) and serial/USB ports → Discovered devices displayed with connection details → Select device from list → Configuration auto-fills → Test print → Use throughout system: POS weight labels print from weight dialog, sale receipts print on checkout, inventory batch labels print from batch selection dialog with thermal option
+- **Success criteria**: Auto-discovery finds network printers within 10 seconds, detects serial/USB devices with manufacturer info, displays device status (online/offline), clicking discovered device auto-configures connection settings, manual configuration still available as fallback, printer configuration saves and persists, test print succeeds with formatted output, weight labels print with proper alignment for 80mm paper, network printing works with Bridge Local on localhost:9100, error messages are clear and actionable
 
 ### Batch Label Printing
 - **Functionality**: Bulk print professional labels for inventory batches with QR codes, expiration dates, batch numbers, product details, and location information. Features multi-select capability, search/filter, optimized print layout for 100mm x 60mm thermal labels, and dual printing options (thermal ESC/POS or standard browser print)
@@ -96,6 +96,13 @@ This is a complete ERP/POS system with multiple interconnected modules: sales, i
 - **Progression**: Select report type → Choose date range and filters → System generates with charts/tables → Export to PDF/Excel → Print if needed
 - **Success criteria**: Reports generate in under 5 seconds, data matches transaction logs exactly, charts clearly visualize trends
 
+### Bridge Local & Device Auto-Discovery
+- **Functionality**: Desktop application and web interface for managing hardware devices (thermal printers and scales). Features automatic device discovery that scans network and serial/USB ports to detect connected devices. Displays discovered devices with connection details, manufacturer info, and online status. One-click device selection auto-configures connection settings
+- **Purpose**: Simplify hardware setup by eliminating manual port/IP configuration. Critical for non-technical users who need to connect scales and thermal printers. Bridge Local enables reliable hardware communication without browser limitations
+- **Trigger**: Bridge Local module from main menu, or "Descobrir Dispositivos" button from configuration tabs
+- **Progression**: Access Bridge Local module → View device status cards (service, printer, scale) → Click "Descobrir Dispositivos" → Discovery modal opens → Click "Iniciar Descoberta" → System scans: serial ports (COM1-4, /dev/ttyUSB0-1) → network IPs (192.168.1.x on common printer ports 9100, 9101, 515, 631) → USB devices → Progress bar shows scan status → Discovered devices appear grouped by type (Impressoras/Balanças) → Each device shows: name, connection type badge, address, manufacturer/model, online status → Click device card → Configuration auto-fills with device details → Save → Device ready to use
+- **Success criteria**: Network scan completes in under 10 seconds, finds printers on common ports (9100, 9101, 515, 631, 8000, 8080), detects serial devices with correct port names, identifies USB devices with vendor/product IDs, distinguishes printers from scales based on vendor IDs, displays device status with colored indicators (green=online, red=offline, gray=unknown), clicking device auto-populates all configuration fields, manual configuration remains available as fallback, settings persist between sessions
+
 ## Edge Case Handling
 
 - **Offline Operation** - PWA with local storage syncs transactions when connection returns; sales continue uninterrupted
@@ -108,6 +115,10 @@ This is a complete ERP/POS system with multiple interconnected modules: sales, i
 - **Power/Connection Loss During Sale** - Auto-saves cart state every action; recovers on restart
 - **Multiple Payment Methods Total Mismatch** - Highlights difference; requires exact match or void to reprocess
 - **Printer Offline** - Shows print preview; queues for later printing; allows email-only receipts
+- **Device Discovery Finds No Devices** - Shows helpful message with troubleshooting tips; allows manual configuration; suggests checking power/connections
+- **Multiple Devices on Same Port** - Disambiguates with device details (manufacturer/model); user selects correct one
+- **Device Discovery Permission Denied** - Gracefully falls back to manual configuration; explains browser security requirements for Serial/USB APIs
+- **Network Device Not Responding** - Times out after 500ms per device; shows as "unknown" status; allows test connection to verify
 
 ## Design Direction
 

@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect } from 'react';
-import { Scales, Printer, X, ArrowsClockwise, CheckCircle, PlugsConnected } from '@phosphor-icons/react';
+import { Scales, Printer, X, ArrowsClockwise, CheckCircle, PlugsConnected, NumberZero } from '@phosphor-icons/react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -34,9 +34,10 @@ export default function WeightLabelDialog({
   const [isReading, setIsReading] = useState(false);
   const [isPrinting, setIsPrinting] = useState(false);
   const [isLiveMode, setIsLiveMode] = useState(false);
+  const [isTaring, setIsTaring] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
   
-  const { status, lastWeightReading, readWeight, isScaleConnected } = useBridgeService();
+  const { status, lastWeightReading, readWeight, isScaleConnected, tareScale } = useBridgeService();
 
   useEffect(() => {
     if (isLiveMode && lastWeightReading && open) {
@@ -89,6 +90,23 @@ export default function WeightLabelDialog({
       toast.success('Modo de leitura contínua ativado');
     } else {
       toast.info('Modo de leitura contínua desativado');
+    }
+  };
+
+  const handleTareScale = async () => {
+    if (!isScaleConnected) {
+      toast.error('Balança não conectada');
+      return;
+    }
+
+    setIsTaring(true);
+    try {
+      await tareScale();
+      toast.success('Balança tarada com sucesso');
+    } catch (error: any) {
+      toast.error('Erro ao tarar balança: ' + error.message);
+    } finally {
+      setIsTaring(false);
     }
   };
 
@@ -231,7 +249,21 @@ export default function WeightLabelDialog({
                   disabled={isLiveMode}
                 />
               </div>
-              <div className="flex items-end">
+              <div className="flex items-end gap-2">
+                <Button
+                  variant="outline"
+                  size="lg"
+                  onClick={handleTareScale}
+                  disabled={isTaring || !isScaleConnected}
+                  className="h-[42px]"
+                  title={!isScaleConnected ? 'Balança não conectada' : 'Tarar/Zerar balança'}
+                >
+                  {isTaring ? (
+                    <ArrowsClockwise className="animate-spin" size={20} />
+                  ) : (
+                    <NumberZero size={20} />
+                  )}
+                </Button>
                 <Button
                   variant="outline"
                   size="lg"
